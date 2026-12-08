@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berean HYROX Training Planner</title>
+<meta name="claude:search" content="An interactive Hyrox race training planner with tabs for the overall plan, each of the eight stations, and running. Pick a timeline from 6 weeks to a year, division, training days and goal time to get a periodized plan with a weekly volume chart, target splits, station workouts with loads for the gym or at home with dumbbells and a bench, technique cues, official station rules and running paces. Switch between metric and imperial units.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training tool, confident and clear, like a coach's sheet
+   IDEA a race-season periodization board pinned in a gym, with one page per station in race order
+   PICTURE weekly volume bars coloured by phase with sims and race flag; each station tab shows the race strip with its own leg lit
+   COLOUR white ground, charcoal ink, warm stone greys for phases and surfaces, one muted tan accent for race, taper and the current station
+   TYPE Barlow Condensed (race-bib numbers) + Barlow
+   LAYOUT tab bar under the header; Overall: controls left, chart + splits right; station tabs: figures across, workouts left, cues right; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1c1b1a,#f2f1ef);--mute:light-dark(#62605c,#a8a5a0);
+--line:light-dark(#e9e2d8,#332d27);--panel:light-dark(#f8f4ee,#1f1b18);--field:light-dark(#2b241f,#efe6da);--on:light-dark(#fbf7f1,#16120f);
+--base:light-dark(#e6d7c2,#4a3f33);--build:light-dark(#c6a374,#8b6a43);--spec:light-dark(#8b6a43,#c9a676);--taper:light-dark(#2b241f,#efe6da);
+--acc:light-dark(#a87e4a,#c9a676);--onacc:#000000;--warn:light-dark(#fbf4e8,#2b2418);--warnb:light-dark(#e6d3b3,#5a4a2e);--ok:light-dark(#f8f4ee,#1f1b18);
+--run:light-dark(#f1ebe2,#2a2420);--stn:light-dark(#3a322b,#d9cbb8);--onstn:light-dark(#fbf7f1,#16120f);
+--hero:#2b241f;--heroink:#fbf7f1;--herosoft:#d8ccbd}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:70px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.05;margin:0 0 12px}
+h3{font-size:21px;margin:0 0 6px;line-height:1.15}
+p{margin:0 0 10px}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--hero);color:var(--heroink);padding-block:clamp(24px,3.5vw,40px) 22px;border-bottom:4px solid var(--acc)}
+header p{color:var(--herosoft)}
+header .hint{color:var(--herosoft)}
+header h1 em{font-style:normal;color:#d9b47f}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:18px 36px;align-items:center}
+.course{width:100%;height:auto;display:block}
+.course text{font:600 13px Barlow,sans-serif;fill:var(--herosoft)}
+@media(max-width:800px){.hd{grid-template-columns:minmax(0,1fr)}}
+header p{max-width:62ch;opacity:.92;margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(4vw,16px)}
+nav .wrap{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding-block:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1 1 560px;scrollbar-width:thin;padding-bottom:2px}
+.tabs a{flex:none;display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.tabs a:hover{background:var(--panel)}
+.tabs a[aria-current=page]{background:var(--field);color:var(--on)}
+.units{display:flex;gap:10px;flex-wrap:wrap}
+.tog{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tog button{min-height:38px;padding:4px 10px;border:0;background:var(--bg);color:var(--ink);font-size:14px;border-radius:0}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.top{display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.viz{order:-1}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:16px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:7px}
+legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px;display:flex;align-items:center;flex:1 1 auto;justify-content:center;text-align:center;line-height:1.2}
+.seg input:checked+label{background:var(--field);border-color:var(--field);color:var(--on)}
+.seg input:focus-visible+label,button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,svg:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.goal label{flex:1 1 45%;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 11px}
+.goal small{opacity:.8;font-size:13px}
+input[type=text],select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--field);height:32px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.row2 label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+button{font:inherit;cursor:pointer;border-radius:8px}
+.chip{min-height:40px;padding:6px 11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
+.chip[aria-pressed=true]{background:var(--field);border-color:var(--field);color:var(--on)}
+.viz{display:grid;gap:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg)}
+.chead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.fig{position:relative;height:300px;margin-top:4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+svg text{font:13px Barlow,sans-serif;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;margin:6px 0 2px}
+.figs div{border-top:1px solid var(--line);padding-top:6px}
+.figs b{display:block;font:700 clamp(26px,3vw,34px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:var(--mute)}
+.race{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0 6px}
+.race div{min-width:58px;padding:5px 6px;border-radius:4px;display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden}
+.race b{font-size:13px;font-weight:600;line-height:1.1}
+.race span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.85}
+.race .r{background:var(--run);color:var(--ink)}.race .s{background:var(--stn);color:var(--onstn)}.race .z{border:1px dashed var(--mute);color:var(--mute)}
+.race .hi{background:var(--acc);color:var(--onacc);outline:2px solid var(--ink);outline-offset:1px}
+.race .hi span{opacity:1}
+.sw.r{background:var(--run);border:1px solid var(--line)}.sw.s{background:var(--stn)}.sw.z{border:1px dashed var(--mute)}.sw.hi{background:var(--acc)}
+.note{border-radius:8px;padding:10px 12px;font-size:15px;margin-top:10px}
+.note.warn{background:var(--warn);border:1px solid var(--warnb)}.note.ok{background:var(--ok)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 24px;font-size:15px}
+.split div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+.split b,.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.ph{border-radius:12px;padding:14px 16px;background:var(--panel)}
+.ph h3 i,.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px}
+.ph .wk{font-size:14px;color:var(--mute);margin-bottom:6px}
+ul.l{margin:0;padding-left:18px}
+ul.l li{margin:3px 0}
+.day{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day>b{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.day.rest{color:var(--mute)}
+.day h3{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font:600 13px Barlow,sans-serif;padding:2px 8px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.wnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wnav button{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.copy{min-height:44px;padding:8px 16px;background:var(--field)!important;color:var(--on)!important;border:0!important;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.wo{border-top:1px solid var(--line);padding:14px 0}
+.wo:first-of-type{border-top:0;padding-top:4px}
+.wo h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wo ol{margin:4px 0 0;padding-left:20px}
+.wo li{margin:4px 0}
+.wo .ld{color:var(--mute);font-size:14px}
+.side{display:grid;gap:14px}
+.side .ph h3{font-size:19px}
+.view[hidden]{display:none}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500}.day{grid-template-columns:48px minmax(0,1fr);gap:10px}.fig{height:240px}nav{position:static}}
+@media(prefers-reduced-motion:no-preference){.fig rect.bar{transition:opacity .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap hd"><div>
+<h1>Berean HYROX Training Planner</h1>
+<p>Set your race timeline, division and goal on the Overall tab. Each station and running gets its own tab of workouts built from your plan.</p>
+<p class="hint" style="margin-top:6px">An unofficial training tool, not made by or affiliated with HYROX.</p>
+</div><svg class="course" id="course" viewBox="0 0 480 84" aria-hidden="true"></svg></div></header>
+
+<nav aria-label="Plan sections"><div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div class="units">
+    <div class="tog" role="group" aria-label="Distance units"><button type="button" data-ud="metric">km / m</button><button type="button" data-ud="imp">mi / ft</button></div>
+    <div class="tog" role="group" aria-label="Weight units"><button type="button" data-uw="kg">kg</button><button type="button" data-uw="lb">lb</button></div>
+  </div>
+</div></nav>
+
+<main>
+<!-- OVERALL -->
+<div class="view" id="v-overall">
+<section class="band"><div class="wrap top">
+<form id="f" aria-label="Plan settings">
+  <fieldset>
+    <legend>Time until race</legend>
+    <div class="seg" id="presets"></div>
+    <input type="range" id="weeks" min="6" max="52" step="1" aria-label="Weeks until race">
+    <p class="hint" id="weeksOut"></p>
+  </fieldset>
+  <fieldset><legend>Division</legend>
+    <div class="seg"><input type="radio" name="div" id="d-open" value="open"><label for="d-open">Open</label><input type="radio" name="div" id="d-pro" value="pro"><label for="d-pro">Pro</label><input type="radio" name="sex" id="s-w" value="w"><label for="s-w">Women</label><input type="radio" name="sex" id="s-m" value="m"><label for="s-m">Men</label></div>
+    <p class="hint">Doubles and relay use Open weights.</p>
+  </fieldset>
+  <fieldset><legend>Experience</legend>
+    <select id="level" aria-label="Experience level"><option value="new">New to Hyrox or hybrid training</option><option value="some">Trained, done 1–2 races</option><option value="comp">Competitive, racing for placings</option></select>
+  </fieldset>
+  <fieldset><legend>Training days per week</legend><div class="seg" id="daysSeg"></div></fieldset>
+  <fieldset><legend>Main goal</legend><div class="seg goal" id="goalSeg"></div></fieldset>
+  <fieldset><legend>Your times</legend>
+    <div class="row2">
+      <label>Recent 5K run<input type="text" id="k5" inputmode="numeric" placeholder="21:30"></label>
+      <label>Last Hyrox time<input type="text" id="cur" inputmode="numeric" placeholder="optional"></label>
+      <label>Target Hyrox time<input type="text" id="target" inputmode="numeric" placeholder="1:15:00"></label>
+    </div>
+    <p class="hint">Use mm:ss or h:mm:ss. Paces come from your 5K.</p>
+  </fieldset>
+  <fieldset><legend>Weak stations to prioritise</legend><div class="seg" id="weakSeg"></div></fieldset>
+  <p class="hint">Opens with example settings. Your choices are remembered on this device.</p>
+</form>
+
+<div class="viz">
+  <div class="card">
+    <div class="chead"><h2 id="chartTitle">Your season</h2><div class="legend" id="legend"></div></div>
+    <div class="figs" id="figs"></div>
+    <div class="fig"><svg id="svg" tabindex="0" role="img" aria-label="Weekly running volume by training phase. Click a bar or use arrow keys to choose a week."></svg></div>
+    <p class="hint">Bars show weekly running volume. Click a week to see its sessions below.</p>
+  </div>
+  <div class="card">
+    <div class="chead"><h2>Target race splits</h2><span class="hint" id="splitSum"></span></div>
+    <p class="hint">Your race in order. Each block is one leg, sized by its target time.</p>
+    <div class="race" id="strip"></div>
+    <div class="legend"><span><i class="sw r"></i>1 km runs</span><span><i class="sw s"></i>Stations</span><span><i class="sw z"></i>Roxzone (all transitions)</span></div>
+    <div class="split" id="split" style="margin-top:10px"></div>
+    <div id="feas"></div>
+  </div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <div class="chead"><h2 id="wkTitle">Week</h2>
+    <div class="wnav"><button type="button" id="prev">← Prev</button><button type="button" id="next">Next →</button><button type="button" class="copy" id="copy">Copy full plan</button></div></div>
+  <p id="wkSub" class="hint" style="font-size:15px"></p>
+  <div class="card" id="week" aria-live="polite"></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div><h2>Phases</h2><div class="grid3" id="phases"></div></div>
+  <div><h2>How your settings shape the plan</h2><div id="goalfx"></div></div>
+</div></section>
+</div>
+
+<!-- STATION -->
+<div class="view" id="v-station" hidden>
+<section class="band"><div class="wrap">
+  <div class="chead"><h2 id="stTitle" style="font-size:clamp(32px,4.5vw,46px)"></h2><span class="hint" id="stCtx"></span></div>
+  <div class="figs" id="stFigs"></div>
+  <h3 style="margin-top:18px">Where it falls in your race</h3>
+  <p class="hint">Each block is one leg of the race in order, sized by its target time. This station is highlighted in tan.</p>
+  <div class="race" id="stStrip"></div>
+  <div class="legend"><span><i class="sw hi"></i>This station</span><span><i class="sw r"></i>1 km runs</span><span><i class="sw s"></i>Other stations</span><span><i class="sw z"></i>Roxzone (all transitions)</span></div>
+  <p id="stStripNote" style="margin-top:10px"></p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <div class="chead" style="align-items:center;margin-bottom:10px"><h2 style="margin:0">Workouts by phase</h2>
+      <div class="tog" role="group" aria-label="Workout location"><button type="button" data-env="gym">At the gym</button><button type="button" data-env="home">At home</button></div></div>
+    <p id="stIntro"></p>
+    <div id="stWork"></div>
+  </div>
+  <div class="side" id="stSide"></div>
+</div></section>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Race rules</h2>
+  <p class="hint" style="font-size:15px;margin-bottom:14px">Paraphrased from the official HYROX Singles Rulebook, season 26/27. Rules can change each season, so check the latest at <a href="https://hyrox.com/rulebook/" style="color:inherit">hyrox.com/rulebook</a> (hyrox.com/rulebook) before you race.</p>
+  <div class="two">
+    <div class="card"><h3>Movement standards</h3><ul class="l" id="rlList"></ul></div>
+    <div class="side" id="rlSide"></div>
+  </div>
+</div></section>
+</div>
+
+<!-- RUNNING -->
+<div class="view" id="v-running" hidden>
+<section class="band"><div class="wrap">
+  <div class="chead"><h2 style="font-size:clamp(32px,4.5vw,46px)">Running</h2><span class="hint" id="rnCtx"></span></div>
+  <p style="max-width:70ch">Hyrox is 8 × 1 km of running, about half your finish time. The goal is to hold a steady pace on tired legs, so most of your running is easy, with one or two harder sessions a week.</p>
+  <div class="figs" id="rnFigs"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Key run sessions by phase</h2>
+    <div id="rnWork"></div>
+  </div>
+  <div class="side">
+    <div class="ph"><h3>Pace zones</h3><table id="paceT"></table></div>
+    <div class="ph"><h3>Weekly volume</h3><div id="rnVol"></div></div>
+    <div class="ph"><h3>Pacing the 8 runs on race day</h3><ul class="l" id="rnRace"></ul></div>
+    <div class="ph"><h3>This week's running</h3><div id="rnWeek"></div></div>
+  </div>
+</div></section>
+</div>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  <h3>Before you start</h3>
+  <ul class="l">
+    <li>Race weights and rules follow the HYROX Singles Rulebook, season 26/27. Check the current rulebook for your event, since standards can change.</li>
+    <li id="unitNote">Race distances are set in metres. Ergs always measure in metres, whatever units you choose.</li>
+    <li>Sleds feel very different on different floors. Match the effort (RPE) as much as the number on the plates.</li>
+    <li>RPE is rate of effort from 1 to 10. RPE 7 means about three reps left in the tank.</li>
+    <li>Split targets use a typical pattern (about 50% running, 43% stations, 7% Roxzone). Treat them as estimates, not guarantees.</li>
+    <li>This is a general template, not medical advice. Build up gradually and back off if something hurts.</li>
+  </ul>
+  <p id="copied" class="hint" aria-live="polite"></p>
+</div></footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ST=[
+ {k:'ski',n:'SkiErg',h:'skierg',m:1000,w:.137,eng:1},
+ {k:'push',n:'Sled push',h:'sled-push',m:50,w:.10},
+ {k:'pull',n:'Sled pull',h:'sled-pull',m:50,w:.13},
+ {k:'bbj',n:'Burpee broad jumps',h:'burpee-broad-jumps',m:80,w:.13,eng:1},
+ {k:'row',n:'Row',h:'row',m:1000,w:.144,eng:1},
+ {k:'farm',n:'Farmers carry',h:'farmers-carry',m:200,w:.058},
+ {k:'lunge',n:'Sandbag lunges',h:'sandbag-lunges',m:100,w:.13},
+ {k:'wb',n:'Wall balls',h:'wall-balls',reps:100,w:.171,eng:1}];
+const SN=Object.fromEntries(ST.map(s=>[s.k,s]));
+const WT={'open-w':{push:102,pull:78,farm:16,lunge:10,wb:4,h:2.7},'open-m':{push:152,pull:103,farm:24,lunge:20,wb:6,h:3},
+ 'pro-w':{push:152,pull:103,farm:24,lunge:20,wb:6,h:2.7},'pro-m':{push:202,pull:153,farm:32,lunge:30,wb:9,h:3}};
+const PH={base:{n:'Base',c:'var(--base)'},build:{n:'Build',c:'var(--build)'},spec:{n:'Race-specific',c:'var(--spec)'},taper:{n:'Taper',c:'var(--taper)'}};
+const PRE=[[8,'2 months'],[12,'3 months'],[16,'4 months'],[26,'6 months'],[52,'1 year']];
+const GOALS=[['time','Faster overall time','More race-pace and compromised running'],['finish','Finish my first race','More base, steadier efforts'],['run','Faster running','Extra run session, more intervals'],['sta','Stronger stations','Extra station day, heavier sleds']];
+const DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const POS={3:[0,2,5],4:[0,1,3,5],5:[0,1,3,5,6],6:[0,1,2,3,5,6]};
+const TPL={time:{3:'SQH',4:'SQCH',5:'SQCHL',6:'SQEBHL'},finish:{3:'SQH',4:'SQCH',5:'SQCHL',6:'SQEBHL'},run:{3:'SQH',4:'SQEH',5:'SQEHL',6:'SQETHL'},sta:{3:'SQH',4:'SQCH',5:'SQCBH',6:'SQCEHB'}};
+const VIEWS=[['overall','Overall'],...ST.map(s=>[s.h,s.k==='bbj'?'Burpee broad jumps':s.n]),['running','Running']];
+const DEF={weeks:16,div:'open',sex:'w',level:'some',days:5,goal:'time',k5:'21:30',cur:'1:19:00',target:'1:15:00',weak:['wb','lunge'],sel:0,ud:'metric',uw:'kg',env:'gym'};
+let S=Object.assign({},DEF);
+try{const sv=JSON.parse(localStorage.getItem('hyroxPlan')||'null');if(sv)S=Object.assign(S,sv)}catch(e){}
+
+// ---------- time + units ----------
+const parseT=v=>{v=String(v||'').trim();if(!v)return 0;const p=v.split(':').map(Number);if(p.some(isNaN))return 0;
+ if(p.length===1)return p[0]*60;if(p.length===2)return p[0]*60+p[1];return p[0]*3600+p[1]*60+p[2]};
+const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const r5=x=>Math.max(5,Math.round(x/5)*5);
+const imp=()=>S.ud==='imp';
+const trim=x=>String(+x.toFixed(2));
+const sd=m=>imp()?`${Math.round(m*3.28084)} ft`:`${m} m`;          // station distance
+const em=m=>`${m} m`;                                              // erg distance, always metres
+const rd=m=>imp()?(m<400?sd(m):`${trim(m/1609.344)} mi`):(m>=1000?`${trim(m/1000)} km`:`${m} m`); // run distance
+const pk=s=>imp()?`${fmt(s*1.609344)}/mi`:`${fmt(s)}/km`;
+const vk=km=>imp()?Math.round(km*.621371):km;const vu=()=>imp()?'mi':'km';
+const wn=kg=>{const ex=Number.isInteger(kg);if(S.uw==='lb'){const v=kg*2.20462;return ex||v<60?Math.round(v):Math.round(v/5)*5}return ex?kg:kg>=40?r5(kg):Math.round(kg)};
+const W=kg=>`${wn(kg)} ${S.uw}`;const Wr=(a,b)=>`${wn(a)}–${wn(b)} ${S.uw}`;
+const ht=m=>{if(!imp())return m.toFixed(2)+' m';const f=m*3.28084,ft=Math.floor(f);return `${ft} ft ${Math.round((f-ft)*12)} in`};
+const raceDist=s=>s.reps?s.reps+' reps':(s.eng?em(s.m):sd(s.m));
+
+// ---------- header course motif: 8 runs, 8 stations, finish ----------
+{let o='<text x="0" y="20">Start</text><text x="444" y="20" text-anchor="end">Finish</text>';const lw=54;
+ for(let i=0;i<8;i++){const x=i*lw;
+  o+=`<line x1="${x+4}" y1="48" x2="${x+34}" y2="48" stroke="#d9b47f" stroke-width="5" stroke-linecap="round"/>`;
+  o+=`<rect x="${x+39}" y="40" width="14" height="16" rx="3" fill="#fbf7f1"/><text x="${x+46}" y="78" text-anchor="middle">${i+1}</text>`}
+ o+=`<line x1="452" y1="14" x2="452" y2="60" stroke="#fbf7f1" stroke-width="2"/><path d="M452 14h24l-7 8 7 8h-24z" fill="#d9b47f"/>`;
+ o+=`<text x="${4*lw+19}" y="20" text-anchor="middle">1 km runs</text><line x1="${4*lw+19}" y1="26" x2="${4*lw+19}" y2="40" stroke="var(--herosoft)" stroke-width="1"/>`;
+ o+=`<text x="${lw+46}" y="20" text-anchor="middle">stations</text><line x1="${lw+46}" y1="26" x2="${lw+46}" y2="38" stroke="var(--herosoft)" stroke-width="1"/>`;
+ $('course').innerHTML=o}
+
+// ---------- build controls ----------
+$('tabs').innerHTML=VIEWS.map(([h,n])=>`<a href="#${h}" data-v="${h}">${n}</a>`).join('');
+$('presets').innerHTML=PRE.map(([w,l])=>`<button type="button" class="chip" data-w="${w}">${l}</button>`).join('');
+$('daysSeg').innerHTML=[3,4,5,6].map(d=>`<input type="radio" name="days" id="dy${d}" value="${d}"><label for="dy${d}">${d} days</label>`).join('');
+$('goalSeg').innerHTML=GOALS.map(([k,n,s])=>`<input type="radio" name="goal" id="g-${k}" value="${k}"><label for="g-${k}"><b>${n}</b><small>${s}</small></label>`).join('');
+$('weakSeg').innerHTML=ST.map(s=>`<button type="button" class="chip" data-k="${s.k}" aria-pressed="false">${s.n}</button>`).join('');
+function syncForm(){
+ $('weeks').value=S.weeks;$('level').value=S.level;$('k5').value=S.k5;$('cur').value=S.cur;$('target').value=S.target;
+ for(const n of ['div','sex','days','goal'])document.querySelector(`input[name=${n}][value="${S[n]}"]`).checked=true;
+ document.querySelectorAll('#weakSeg .chip').forEach(b=>b.setAttribute('aria-pressed',S.weak.includes(b.dataset.k)));
+}
+function readForm(){
+ S.weeks=+$('weeks').value;S.level=$('level').value;S.k5=$('k5').value;S.cur=$('cur').value;S.target=$('target').value;
+ for(const n of ['div','sex','goal'])S[n]=document.querySelector(`input[name=${n}]:checked`).value;
+ S.days=+document.querySelector('input[name=days]:checked').value;
+}
+
+// ---------- plan model ----------
+let P;
+function model(){
+ const N=S.weeks,taper=N>=16?2:1,R=N-taper,g=S.goal;
+ let fb=N<=10?.2:N<=20?.35:.45,fs=N<=10?.4:N<=20?.3:.22;
+ if(g==='finish'){fb+=.08;fs-=.05}
+ const nb=Math.round(R*fb),ns=Math.max(2,Math.round(R*fs)),nu=R-nb-ns;
+ const phases=[['base',nb],['build',nu],['spec',ns],['taper',taper]].filter(p=>p[1]>0);
+ const Wt=WT[S.div+'-'+S.sex];
+ const k5=parseT(S.k5)||1290,p5=k5/5;
+ const T=parseT(S.target)||parseT(S.cur)||4500,cur=parseT(S.cur);
+ const runKm=T*.50/8,rox=T*.07,stT=T*.43;
+ const pace={E1:p5*1.2,E2:p5*1.3,T:p5*1.07,I:p5*.99,RP:runKm};
+ const lvl={new:{pk:30,lm:.85},some:{pk:42,lm:1},comp:{pk:58,lm:1.1}}[S.level];
+ const peak=lvl.pk*{3:.7,4:.85,5:1,6:1.12}[S.days]*(g==='run'?1.15:g==='sta'?.9:1);
+ const weeks=[];let i=0;
+ phases.forEach(([key,len])=>{for(let j=0;j<len;j++){
+  const f=len>1?j/(len-1):1;let load=key==='base'?.55+.2*f:key==='build'?.76+.16*f:key==='spec'?.92+.08*f:(len===2?[.65,.45][j]:.45);
+  const deload=key!=='taper'&&(i+1)%4===0&&i<R-1;if(deload)load*=.7;
+  weeks.push({i,key,j,len,deload,load,km:Math.round(peak*load),sim:false,race:i===N-1});i++}});
+ let sw=R-2;if(sw>=0&&weeks[sw].deload)sw--;if(sw>=2&&weeks[sw].key==='spec')weeks[sw].sim=true;
+ if(N>=30){let e=nb+nu-2;if(weeks[e]&&weeks[e].deload)e--;if(weeks[e])weeks[e].sim=true}
+ P={N,R,taper,phases,Wt,p5,T,cur,runKm,rox,stT,pace,lvl,peak,weeks};
+ weeks.forEach(w=>w.days=weekPlan(w));
+}
+const rot=(arr,i,n)=>Array.from({length:n},(_,k)=>arr[(i+k)%arr.length]);
+const ENG=['ski','row','bbj','wb'],STR=['push','pull','farm','lunge'];
+const statT=k=>P.stT*SN[k].w;
+const per500=k=>fmt(statT(k)/2)+' /500 m';
+function vol(k,f){const r=(x,s)=>Math.max(s,Math.round(x/s)*s);
+ return {ski:em(r(1000*f,50)),row:em(r(1000*f,50)),push:sd(r(50*f,12.5)),pull:sd(r(50*f,12.5)),bbj:sd(r(80*f,10)),farm:sd(r(200*f,25)),lunge:sd(r(100*f,10)),wb:r(100*f,5)+' reps'}[k]}
+const raceLoad=k=>{const w=P.Wt;return {push:W(w.push),pull:W(w.pull),farm:'2 × '+W(w.farm),lunge:W(w.lunge)+' bag',wb:W(w.wb)+' ball'}[k]||''};
+
+// main prescription per station and phase -> [session, load]
+function rx(k,ph,dl){
+ const w=P.Wt,hv=S.goal==='sta'?1.1:1,set=a=>dl?Math.max(2,a-2):a;
+ const R={
+ ski:{base:[`${set(5)} × ${em(500)} steady (RPE 6), 1:30 rest`,'Damper 5–7'],
+  build:[`${set(8)} × ${em(250)} hard (RPE 8), 1:00 rest`,'Damper 6–8'],
+  spec:[`${set(2)} × ${em(1000)} at goal split, 3:00 rest`,`Goal ${per500('ski')}`],
+  taper:[`2 × ${em(500)} at goal split, full rest`,`Goal ${per500('ski')}`]},
+ row:{base:[`${set(5)} × ${em(500)} steady (RPE 6), 1:30 rest`,'Damper 5–7, 24–28 spm'],
+  build:[`${set(6)} × ${em(500)} hard (RPE 8), 1:30 rest`,'Damper 6–8'],
+  spec:[`${set(2)} × ${em(1000)} at goal split, 3:00 rest`,`Goal ${per500('row')}`],
+  taper:[`2 × ${em(500)} at goal split`,`Goal ${per500('row')}`]},
+ push:{base:[`${set(6)} × ${sd(12.5)}, low hips, short fast steps`,`${W(r5(w.push*.65))} (≈65%)`],
+  build:[`${set(5)} × ${sd(25)}, 2:00 rest`,`${Wr(r5(w.push*1.05*hv),r5(w.push*1.2*hv))} (105–120%)`],
+  spec:[`${set(3)} × ${sd(50)} (4 × ${sd(12.5)}, race turns), 3:00 rest`,`${W(w.push)} (race)`],
+  taper:[`2 × ${sd(12.5)}, crisp`,`${W(w.push)} (race)`]},
+ pull:{base:[`${set(6)} × ${sd(12.5)}, hand over hand, walk back between`,`${W(r5(w.pull*.65))} (≈65%)`],
+  build:[`${set(5)} × ${sd(25)}, 2:00 rest`,`${Wr(r5(w.pull*1.05*hv),r5(w.pull*1.15*hv))} (105–115%)`],
+  spec:[`${set(3)} × ${sd(50)} (4 × ${sd(12.5)}), 3:00 rest`,`${W(w.pull)} (race)`],
+  taper:[`2 × ${sd(12.5)}, smooth rhythm`,`${W(w.pull)} (race)`]},
+ bbj:{base:[`${set(4)} × 10 reps, step up and land soft`,'Bodyweight'],
+  build:[`EMOM ${set(10)} min: 8 burpee broad jumps`,'Bodyweight'],
+  spec:[`${set(2)} × ${sd(40)} at goal pace, 2:00 rest`,`Goal ${fmt(statT('bbj'))} for ${sd(80)}`],
+  taper:[`2 × ${sd(20)}, relaxed`,'Bodyweight']},
+ farm:{base:[`${set(4)} × ${sd(50)} + 3 × 30 s heavy holds`,`2 × ${W(w.farm)}`],
+  build:[`${set(4)} × ${sd(100)}, 1:30 rest`,`2 × ${Wr(w.farm*1.15*hv,w.farm*1.3*hv)}`],
+  spec:[`${set(2)} × ${sd(200)} unbroken, 2:00 rest`,`2 × ${W(w.farm)} (race)`],
+  taper:[`1 × ${sd(100)}`,`2 × ${W(w.farm)} (race)`]},
+ lunge:{base:[`${set(3)} × ${sd(20)} walking lunge + 3 × 8/leg split squat`,`${Wr(w.lunge*.5,w.lunge)} bag`],
+  build:[`${set(4)} × ${sd(25)} + 3 × 6/leg heavy split squat`,`${Wr(w.lunge,w.lunge*1.25*hv)} bag`],
+  spec:[`${set(2)} × ${sd(50)} at goal pace, 2:00 rest`,`${W(w.lunge)} (race) · goal ${fmt(statT('lunge'))} for ${sd(100)}`],
+  taper:[`1 × ${sd(30)}`,`${W(w.lunge)} (race)`]},
+ wb:{base:[`${set(5)} × 15 to the ${ht(w.h)} target, 1:00 rest`,`${W(w.wb)} ball`],
+  build:[`EMOM ${set(12)} min: 12–15 reps`,`${W(w.wb)} ball`],
+  spec:[dl?'3 × 20, smooth':'100 reps for time, in planned sets (e.g. 25/25/20/15/15)',`Goal ${fmt(statT('wb'))}`],
+  taper:['3 × 15, smooth',`${W(w.wb)} ball`]}};
+ return R[k][ph];
+}
+const line=(k,ph,dl)=>{const [a,b]=rx(k,ph,dl);return `${SN[k].n}: ${a} (${b})`};
+
+// dedicated station library: cues, mistakes, race tip, accessories, extra workouts per phase
+function lib(k){
+ const w=P.Wt,rp=pk(P.pace.RP),run=rd(1000);
+ const L={
+ ski:{about:'First station, straight after run 1. Smooth power from the hips; arms only finish the stroke.',
+  cue:['Start tall with arms long overhead.','Hinge at the hips and drive the handles down past your knees.','Arms finish the pull; return hands first, then rise tall.','Breathe out on every pull.'],
+  miss:['Pulling with arms only','Squatting deep instead of hinging','Sprinting the first 200 m'],
+  race:`Settle into ${per500('ski')} within the first 100 m. Your heart rate carries straight into run 2.`,
+  acc:['Straight-arm lat pulldown 3 × 12','Kettlebell swing 3 × 15','Hanging knee raise 3 × 10'],
+  alt:{base:[['Steady ski',`20 min continuous at RPE 5–6. Change damper every 5 min to feel the difference.`],['Ski intervals','10 × 1 min on, 1 min easy']],
+   build:[['Goal-pace repeats',`4 × ${em(500)} at goal split minus 3 s/500 m, 2:00 rest`],['Pyramid',`${em(250)}–${em(500)}–${em(750)}–${em(500)}–${em(250)} hard, rest equal to work`]],
+   spec:[['Race opener',`${run} run at ${rp} → ${em(1000)} ski at goal split, × 2, 3:00 rest`],['Ski + wall balls',`4 rounds: ${em(500)} ski → 20 wall balls`]],taper:[]}},
+ push:{about:'The heaviest station. Four lengths of 12.5 m, turning the sled at each end.',
+  cue:['Hips low, body at about 45°, head neutral.','Arms locked or slightly bent on the high poles.','Short, quick steps driving through the balls of your feet.','Keep it moving: restarting a stopped sled is the hardest part.'],
+  miss:['Standing too tall','Long strides that slip','Stopping mid-lane'],
+  race:`Run 3 follows. Expect heavy legs for the first 200 m, then settle into ${rp}.`,
+  acc:['Front squat 4 × 6','Bulgarian split squat 3 × 8/leg','Wall sit 3 × 45 s','Calf raise 3 × 15'],
+  alt:{base:[['Sled march',`6 × ${sd(12.5)} at about 80% race load, slow strides, perfect posture`],['Leg strength','Leg press or goblet squat 4 × 10, then 3 × 20 s wall sit']],
+   build:[['Push EMOM',`EMOM 8 min: ${sd(12.5)} at ${W(r5(w.push*1.1))}`],['Push + run',`3 × (${sd(25)} heavy push → ${rd(400)} at ${rp})`]],
+   spec:[['Race leg',`${run} run → ${sd(50)} push at ${W(w.push)} → ${run} run, × 2`],['Push into pull',`2 × (${sd(50)} push → ${sd(50)} pull), race weights`]],taper:[]}},
+ pull:{about:'Pull the sled 12.5 m to you with the rope, hand over hand, from inside the athlete box, four times.',
+  cue:['Sit low with heels dug in and weight back, but stay on your feet.','Use your legs and hips to lean back, then pull hand over hand.','Keep the rope tidy beside you so it does not tangle.','Move quickly to the other end of the lane between lengths.'],
+  miss:['Arms-only pulling','Standing upright','Rope piling under your feet'],
+  race:'Grip and back get tired here. Long strong pulls beat fast tiny ones.',
+  acc:['Bent-over row 4 × 8','Seated cable row 3 × 12','Deadlift 4 × 5','Dead hang 3 × 30 s'],
+  alt:{base:[['Fast hands',`6 × ${sd(12.5)} light, quick hand-over-hand rhythm`],['Pulling strength','Heavy row 4 × 10 + 3 × 30 s farmer hold']],
+   build:[['Heavy lengths',`5 × ${sd(25)} at ${W(r5(w.pull*1.1))}, 2:00 rest`],['Pull EMOM',`EMOM 10 min: ${sd(12.5)} at race weight`]],
+   spec:[['Race leg',`${run} run → ${sd(50)} pull at ${W(w.pull)}, × 2`],['Sled pair',`2 × (${sd(50)} push → ${sd(50)} pull), race weights`]],taper:[]}},
+ bbj:{about:'80 m of burpees, each followed by a two-footed broad jump forward.',
+  cue:['Chest to the floor, then step or jump your feet up.','Jump forward with both feet and land soft.','Drop straight into the next burpee; no pause standing.','Pick a steady rhythm you can hold for 80 m.'],
+  miss:['Huge jumps that wreck your legs','Pausing after each rep','Going out too fast'],
+  race:`A steady rhythm usually beats sprinting, and the row is next. Make each chest touch obvious so the judge has no doubt.`,
+  acc:['Box jump 4 × 5','Push-up 3 × 15','Goblet squat 3 × 12'],
+  alt:{base:[['Burpee basics','5 × (10 burpees + 5 broad jumps), smooth'],['Burpee ladder','1 to 10 burpees, walk 10 s between']],
+   build:[['BBJ + run',`4 × (${sd(20)} BBJ → ${rd(200)} run)`],['AMRAP','10 min: 10 BBJ + 15 wall balls']],
+   spec:[['Race leg',`${run} run → ${sd(80)} BBJ for time, × 2`],['BBJ into row',`3 × (${sd(40)} BBJ → ${em(500)} row)`]],taper:[]}},
+ row:{about:'1000 m on the rower, straight after burpee broad jumps.',
+  cue:['Drive: legs, then body, then arms.','Recovery: arms, then body, then legs.','About twice as long on the recovery as the drive.','Stroke rate 26–32 in the race.'],
+  miss:['Pulling with arms early','Rushing the slide','Damper on 10'],
+  race:`Your legs are tired from BBJ. Settle your breathing and rate in the first 200 m, then hold ${per500('row')}.`,
+  acc:['Romanian deadlift 3 × 10','Seated row 3 × 12','Plank 3 × 45 s'],
+  alt:{base:[['Steady row','20–30 min at 22–24 strokes per minute'],['Row intervals','8 × 2 min on, 1 min easy']],
+   build:[['Goal-pace repeats',`3 × ${em(1000)} at goal split minus 2 s/500 m, 3:00 rest`],['Short and sharp',`10 × ${em(250)} hard, 1:00 rest`]],
+   spec:[['Race order',`${sd(40)} BBJ → ${em(1000)} row → ${run} run, × 1–2`],['Row + carry',`4 × (${em(500)} row → ${sd(100)} farmers carry)`]],taper:[]}},
+ farm:{about:'The shortest station: carry two kettlebells 200 m.',
+  cue:['Stand tall, shoulders down and back.','Short, quick steps.','Breathe steadily; do not hold your breath.','If you must stop, set the bells down and pick up with a flat back.'],
+  miss:['Long strides','Shrugging the shoulders','Many small stops'],
+  race:'Aim to go unbroken. Your grip is already tired from the sled pull and rowing.',
+  acc:['Trap-bar deadlift 4 × 5','Dead hang 3 × max','Wrist curl 3 × 15'],
+  alt:{base:[['Suitcase carry',`4 × ${sd(40)} each hand, one bell`],['Grip work','3 × max dead hang + 3 × 30 s plate pinch']],
+   build:[['Carry + run',`4 × (${sd(100)} heavy carry → ${rd(400)} run)`],['Carry + lunges',`5 × (${sd(50)} carry → 10 lunges)`]],
+   spec:[['Race order',`${run} run → ${sd(200)} carry at 2 × ${W(w.farm)} → ${sd(100)} lunges`],['Unbroken test',`${sd(200)} at race weight, no stops; rest 3 min, repeat`]],taper:[]}},
+ lunge:{about:'100 m of walking lunges with a sandbag on your shoulders. The back knee touches the ground on each rep.',
+  cue:['Bag high on your shoulders, chest up.','Back knee touches the ground each rep.','Stand fully before the next step.','Moderate step length and a steady cadence.'],
+  miss:['Over-long steps','Rushing, then stopping','Letting the bag slip'],
+  race:`Late in the race, so pace it. Run 8 follows and you still need your legs for it.`,
+  acc:['Split squat 3 × 8/leg','Front squat 4 × 6','Glute bridge 3 × 12','Step-up 3 × 10/leg'],
+  alt:{base:[['Reverse lunges','3 × 10/leg with the bag'],['Step-ups','3 × 10/leg, knee-height box']],
+   build:[['Lunge + run',`4 × (${sd(25)} heavy bag → ${rd(400)} run)`],['Lunge EMOM','EMOM 10 min: 10 lunges']],
+   spec:[['Race leg',`${run} run → ${sd(100)} lunges → ${run} run`],['Lunges + wall balls',`3 × (${sd(50)} lunges → 25 wall balls)`]],taper:[]}},
+ wb:{about:`The final station: 100 reps to a ${ht(w.h)} target. Squat until the hip crease is below the knee.`,
+  cue:['Full squat on every rep.','Drive with your legs and let the ball float up.','Catch and go straight into the next squat.','Plan your sets before race day.'],
+  miss:['Shallow squats (no-reps)','Throwing with the arms','Long rests between sets'],
+  race:`Decide your sets in advance, such as 25/25/20/15/15, and keep rests short. Goal ${fmt(statT('wb'))}.`,
+  acc:['Front squat 4 × 6','Push press 3 × 8','Thruster 3 × 12'],
+  alt:{base:[['Technique EMOM','EMOM 10 min: 10 wall balls'],['Thrusters','3 × 12 light thrusters, full depth']],
+   build:[['Descending ladder',`50–40–30–20–10 with ${rd(200)} run between`],['Big sets','Every 2 min for 5 rounds: 25 wall balls']],
+   spec:[['Finish line',`${run} run → 100 wall balls for time`],['Lunges into wall balls',`2 × (${sd(50)} lunges → 50 wall balls)`]],taper:[]}}};
+ return L[k];
+}
+
+// at-home versions: dumbbells or kettlebells, a bench, floor space (optional: loaded backpack, rope, medicine ball)
+function home(k){
+ const w=P.Wt,rp=pk(P.pace.RP),run=rd(1000),hv=S.goal==='sta'?1.1:1;
+ const H={
+ ski:{note:'There is no SkiErg at home. These sessions build the same hip hinge, lat pull and breathing. If you can, get on a real SkiErg every couple of weeks in the build and race-specific phases to practise pacing.',
+  swap:{base:['5 rounds: 15 swings + 10 bench pullovers + 20 mountain climbers, 1:00 rest','Moderate dumbbell or kettlebell · RPE 6'],
+   build:['8 × 40 s hard, alternating rounds of swings and burpees, 1:00 rest','Heavier bell · RPE 8'],
+   spec:[`2 × (4 min: 30 s swings / 30 s mountain climbers → ${run} run at ${rp}), 3:00 rest`,'Moderate bell · race effort'],
+   taper:['2 × 1 min swings, crisp, full rest','Moderate bell']},
+  alt:{base:[['Hinge practice','3 × 12 dumbbell Romanian deadlift + 3 × 12 bench pullover'],['Band pulldowns','If you have a band anchored up high: 4 × 20 straight-arm pulldowns, copying the ski stroke']],
+   build:[['Swing intervals','EMOM 10 min: 20 swings'],['Burpee ladder','1 to 8 burpees, with 10 swings after each step']],
+   spec:[['Race opener',`${run} run at ${rp} → 50 swings → 25 dumbbell thrusters, × 2`]],taper:[]},
+  acc:['Bench dumbbell pullover 3 × 12','Kettlebell or dumbbell swing 3 × 15','Hollow hold 3 × 30 s','Single-arm dumbbell row 3 × 10/arm']},
+ push:{note:'Nothing at home feels like a heavy sled. Build leg strength and the low, forward-leaning drive here, and push a real sled whenever you can, especially in the race-specific phase.',
+  swap:{base:['4 × 30 s wall drive (hands on a wall, body at 45°, fast short steps) + 3 × 10 goblet squat','Heavy dumbbell for squats · RPE 7'],
+   build:['5 × 15 s uphill or stair sprint, leaning forward, walk back + 4 × 8/leg Bulgarian split squat (back foot on the bench)','Heaviest dumbbells · RPE 8'],
+   spec:[`3 × (${run} run at ${rp} → 60 s wall drive → 20 goblet squats), 3:00 rest`,'Heavy dumbbell · race effort'],
+   taper:['2 × 20 s wall drive + 2 × 8 goblet squat, crisp','Moderate dumbbell']},
+  alt:{base:[['Towel push',`On a smooth floor, push a towel with a weight on it 6 × ${sd(10)}, hips low`],['Leg strength','Goblet squat 4 × 12 + 3 × 45 s wall sit']],
+   build:[['Heavy legs','Dumbbell front squat 5 × 6 + step-up onto the bench 3 × 8/leg'],['Hill + run',`3 × (4 × 15 s hill sprint → ${rd(400)} at ${rp})`]],
+   spec:[['Push into pull',`2 × (60 s wall drive → 4 × ${sd(10)} backpack rope pull)`]],taper:[]},
+  acc:['Bulgarian split squat 3 × 8/leg','Goblet squat 4 × 10','Wall sit 3 × 45 s','Single-leg calf raise 3 × 12/leg']},
+ pull:{note:'A loaded backpack pulled in with a rope is the closest home match. Grip and back strength carry over well to the sled.',
+  swap:{base:['4 × 10/arm single-arm dumbbell row on the bench + 3 × 30 s heavy dumbbell hold','Heavy dumbbell · RPE 7'],
+   build:[`5 × ${sd(10)} rope pull: a loaded backpack on a smooth floor, hand over hand, sitting back + 4 × 8 bent-over dumbbell row`,'Heaviest pack you can pull · RPE 8'],
+   spec:[`3 × (${run} run at ${rp} → 4 × ${sd(10)} backpack rope pull), 3:00 rest`,'Heavy pack · race effort'],
+   taper:['2 × 8/arm dumbbell row + 1 easy set of rope pulls','Moderate']},
+  alt:{base:[['Back strength','Dumbbell Romanian deadlift 3 × 10 + chest-supported row on the bench 3 × 12'],['Grip','3 × max dumbbell hold']],
+   build:[['Row EMOM','EMOM 10 min: 10 single-arm rows, switching arms each minute'],['Pull + carry',`4 × (8 bent-over rows → ${sd(40)} dumbbell farmers carry)`]],
+   spec:[['Sled pair',`2 × (60 s wall drive → 4 × ${sd(10)} backpack rope pull)`]],taper:[]},
+  acc:['Single-arm dumbbell row 4 × 10/arm','Dumbbell Romanian deadlift 3 × 10','Chest-supported row on an inclined bench 3 × 12','Heavy dumbbell hold 3 × 30 s']},
+ bbj:{note:'No equipment needed, just room to jump: a driveway, park, field or long hallway. Train it the same way as at the gym.',
+  swap:null,
+  alt:{base:[['Burpee basics','5 × (10 burpees + 5 broad jumps), smooth'],['Burpee ladder','1 to 10 burpees, walk 10 s between']],
+   build:[['BBJ + run',`4 × (${sd(20)} BBJ → ${rd(200)} run)`],['AMRAP','10 min: 10 BBJ + 15 dumbbell thrusters']],
+   spec:[['Race leg',`${run} run → ${sd(80)} BBJ for time, × 2`],['BBJ into hinge',`3 × (${sd(40)} BBJ → 30 swings), standing in for the row`]],taper:[]},
+  acc:['Squat jump 4 × 5','Push-up 3 × 15','Goblet squat 3 × 12']},
+ row:{note:'There is no rower at home. Hinge-and-pull circuits and leg endurance cover the movement. Use a real rower when you can to practise pacing and stroke rate.',
+  swap:{base:['5 rounds: 10 dumbbell deadlifts + 10 bent-over rows + 10 squats, 1:00 rest','Moderate dumbbells · RPE 6'],
+   build:['6 × 45 s hard: deadlift-to-row complex (1 deadlift, 1 row, repeat), 1:15 rest','Moderate dumbbells · RPE 8'],
+   spec:[`${sd(40)} BBJ → 4 min deadlift-to-row complex → ${run} run at ${rp}, × 2`,'Moderate dumbbells · race effort'],
+   taper:['2 × 1 min deadlift-to-row complex, smooth','Light dumbbells']},
+  alt:{base:[['Steady circuit','20 min nonstop at an easy effort: 10 swings, 10 squats, 10 bent-over rows'],['Aerobic swap','30 min easy cycling or running builds the same engine']],
+   build:[['Renegade row ladder','2–4–6–8–10 renegade rows per arm, 10 squats between'],['Thruster burner','10 × 30 s dumbbell thrusters, 30 s rest']],
+   spec:[['Row + carry',`4 × (90 s deadlift-to-row complex → ${sd(100)} farmers carry)`]],taper:[]},
+  acc:['Dumbbell Romanian deadlift 3 × 10','Single-arm dumbbell row 3 × 12/arm','Plank 3 × 45 s','Glute bridge, shoulders on the bench, 3 × 12']},
+ farm:{note:`Easy to train at home with a pair of dumbbells or kettlebells. If yours are lighter than ${W(w.farm)} each, carry about 50% farther or hold longer to build the same grip.`,
+  swap:{base:[`4 × ${sd(50)} farmers carry + 3 × 30 s heavy holds`,`Heaviest pair you have, ideally 2 × ${W(w.farm)}`],
+   build:[`4 × ${sd(100)} (or 4 × 60 s), 1:30 rest`,'Heaviest pair; add distance if under race weight'],
+   spec:[`2 × ${sd(200)} unbroken (laps of a yard or hallway), 2:00 rest`,`Heaviest pair, aiming for 2 × ${W(w.farm)}`],
+   taper:[`1 × ${sd(100)}`,'Heaviest pair']},
+  alt:{base:[['Suitcase carry',`4 × ${sd(40)} each hand, one dumbbell`],['Grip','3 × max dumbbell hold, then 3 × 15 wrist curls']],
+   build:[['Carry + run',`4 × (${sd(100)} heavy carry → ${rd(400)} run)`],['Carry + lunges',`5 × (${sd(50)} carry → 10 dumbbell lunges)`]],
+   spec:[['Race order',`${run} run → ${sd(200)} carry → ${sd(50)} walking lunges`],['Unbroken test',`${sd(200)} with no stops; rest 3 min, repeat`]],taper:[]},
+  acc:['Dumbbell Romanian deadlift 4 × 8','Heavy dumbbell hold 3 × max','Dumbbell wrist curl 3 × 15','Dumbbell shrug 3 × 12']},
+ lunge:{note:`Very close to the real thing at home. Hold dumbbells on your shoulders, or load a backpack (books or water bottles) to about ${W(w.lunge)}.`,
+  swap:{base:[`3 × ${sd(20)} walking lunges + 3 × 8/leg Bulgarian split squat on the bench`,`Backpack or dumbbells, ${Wr(w.lunge*.5,w.lunge)}`],
+   build:[`4 × ${sd(25)} + 3 × 6/leg heavy Bulgarian split squat`,`${Wr(w.lunge,w.lunge*1.25*hv)}`],
+   spec:[`2 × ${sd(50)} at goal pace, 2:00 rest`,`${W(w.lunge)} (race) · goal ${fmt(statT('lunge'))} for ${sd(100)}`],
+   taper:[`1 × ${sd(30)}`,`${W(w.lunge)} (race)`]},
+  alt:{base:[['Reverse lunges','3 × 10/leg holding dumbbells'],['Step-ups','3 × 10/leg onto a sturdy bench']],
+   build:[['Lunge + run',`4 × (${sd(25)} loaded lunges → ${rd(400)} run)`],['Lunge EMOM','EMOM 10 min: 10 lunges with the backpack']],
+   spec:[['Race leg',`${run} run → ${sd(100)} lunges → ${run} run`],['Lunges + thrusters',`3 × (${sd(50)} lunges → 25 dumbbell thrusters)`]],taper:[]},
+  acc:['Bulgarian split squat 3 × 8/leg','Dumbbell step-up onto the bench 3 × 10/leg','Single-leg glute bridge 3 × 12/leg','Goblet squat 4 × 10']},
+ wb:{note:`With a medicine ball and a solid outdoor wall (no windows), you can train the real movement: mark a target at ${ht(w.h)}. Without a ball, dumbbell thrusters train the same squat and drive.`,
+  swap:{base:['5 × 15 dumbbell thrusters, hips below knees, 1:00 rest','Light dumbbells · RPE 6'],
+   build:['EMOM 12 min: 12 dumbbell thrusters','Light-to-moderate dumbbells · RPE 8'],
+   spec:['100 reps for time in planned sets (e.g. 25/25/20/15/15): wall balls if you have a ball and wall, otherwise thrusters',`Goal ${fmt(statT('wb'))}`],
+   taper:['3 × 15 thrusters, smooth','Light dumbbells']},
+  alt:{base:[['Pause goblet squat','4 × 10 with a 2 s pause at the bottom'],['Push press','3 × 10 dumbbell push press']],
+   build:[['Descending ladder',`50–40–30–20–10 thrusters with ${rd(200)} run between`],['Big sets','Every 2 min for 5 rounds: 25 thrusters']],
+   spec:[['Finish line',`${run} run → 100 thrusters or wall balls for time`],['Lunges into thrusters',`2 × (${sd(50)} lunges → 50 thrusters)`]],taper:[]},
+  acc:['Dumbbell front squat 4 × 6','Dumbbell push press 3 × 8','Pause goblet squat 3 × 10']}};
+ return H[k];
+}
+
+function sess(c,w){
+ const ph=w.key,dl=w.deload,f=w.len>1?w.j/(w.len-1):1,pr=(a,b)=>Math.round(a+(b-a)*f)-(dl?1:0);
+ const pc=P.pace,weak=S.weak,wi=w.i;
+ const pick=(pool,n)=>{const wk=pool.filter(k=>weak.includes(k)),rest=pool.filter(k=>!weak.includes(k));return [...new Set([...wk,...rot(rest,wi,Math.max(0,n-wk.length))])].slice(0,Math.max(n,wk.length))};
+ const hasC=TPL[S.goal][S.days].includes('C');
+ if(c==='S'){
+  const lifts={base:[`Back squat ${dl?3:4} × 8 @ RPE 7`,'Romanian deadlift 3 × 10','Pull-ups or ring rows 4 × 8'],
+   build:[`Back or front squat ${dl?3:5} × 4 @ RPE 8`,'Deadlift 4 × 4 @ RPE 8','Weighted pull-ups or rows 4 × 6'],
+   spec:[`Squat ${dl?2:3} × 3 @ RPE 8 (maintain)`,'Deadlift 3 × 3 @ RPE 8'],taper:['Squat 2 × 3 light, fast']}[ph];
+  const st=ph==='base'?[...new Set([...STR.filter(k=>weak.includes(k)),...(wi%2?['farm','lunge']:['push','pull'])])]:pick(STR,3),eng=!hasC&&ph!=='taper'?pick(ENG,1):[];
+  return {t:'Strength + sled stations',tag:'Strength',st:[...st,...eng],l:[...lifts,...st.map(k=>line(k,ph,dl)),...eng.map(k=>'Finisher: '+line(k,ph,dl))]};
+ }
+ if(c==='B'){const st=['farm','pull',...(weak.includes('lunge')?['lunge']:[])];
+  return {t:'Strength B: upper body + carries',tag:'Strength',st,l:['Bench press or push-ups 4 × 8','Bent-over row 4 × 8',...st.map(k=>line(k,ph,dl)),'Side plank 3 × 40 s each side']}}
+ if(c==='C'){const st=pick(ENG,ph==='base'?2:3);
+  return {t:'Engine stations',tag:'Stations',st,l:['Warm up 10 min easy ski, row or bike',...st.map(k=>line(k,ph,dl))]}}
+ if(c==='Q'){let t,l;
+  if(ph==='base'){t='Threshold run';l=[`${Math.max(2,pr(S.level==='new'?2:3,5))} × 8 min @ ${pk(pc.T)}, 2 min jog`]}
+  else if(ph==='build'){t='Interval run';l=[wi%2?`${pr(4,6)} × ${rd(1000)} @ ${pk(pc.I)}, 2 min jog`:`${pr(5,8)} × ${rd(800)} @ ${pk(pc.I)}, 90 s jog`]}
+  else if(ph==='spec'){t='Race-pace run';l=[`${pr(5,8)} × ${rd(1000)} @ ${pk(pc.RP)}, 60 s standing rest (like the Roxzone)`+(S.goal==='finish'?'. Stay controlled.':'')]}
+  else {t='Sharpening run';l=[`4 × ${rd(1000)} @ race pace ${pk(pc.RP)}, 90 s rest`]}
+  return {t,tag:'Run',run:1,st:[],l:['15 min easy warm-up + 4 strides',...l,'10 min easy cool-down']}}
+ if(c==='E')return {t:'Easy run',tag:'Run',run:1,st:[],l:[`${r5(pr(30,45)*P.lvl.lm)} min @ ${pk(pc.E1)}–${pk(pc.E2)}. Conversational.`]};
+ if(c==='L'){const m={base:[45,70],build:[60,80],spec:[70,80],taper:[45,45]}[ph];
+  return {t:'Long easy run',tag:'Run',run:1,st:[],l:[`${r5(pr(m[0],m[1])*P.lvl.lm)} min @ ${pk(pc.E1)}–${pk(pc.E2)}. Keep it easy.`]}}
+ if(c==='T')return {t:'Tempo run',tag:'Run',run:1,st:[],l:['15 min warm-up',`${r5(pr(20,35))} min continuous @ ${pk(pc.T)}`,'10 min cool-down']};
+ if(c==='H'){
+  if(ph==='base'){const st=pick(ENG,2);return {t:'Aerobic hybrid',tag:'Hybrid',run:1,st,l:[`${pr(3,5)} rounds, steady (RPE 5–6): ${rd(1000)} run @ ${pk(pc.E1)} → ${st.map(k=>SN[k].n+' '+vol(k,k==='wb'?.2:.5)).join(' → ')}`,'No rest between pieces. Practise smooth transitions.']}}
+  if(ph==='build'){const n=pr(4,6),all=ST.map(s=>s.k),wk=all.filter(k=>weak.includes(k)),st=[...new Set([...wk,...rot(all,wi*3,8)])].slice(0,n);
+   return {t:'Compromised running',tag:'Hybrid',run:1,st,l:[`${n} rounds: ${rd(1000)} @ race pace ${pk(pc.RP)} → one station at about 60% race volume, race weight:`,st.map(k=>SN[k].n+' '+vol(k,.6)).join(' · '),'2 min easy between rounds.']}}
+  if(ph==='spec'){
+   if(w.sim)return {t:'Full race simulation',tag:'Simulation',run:1,st:ST.map(s=>s.k),l:['8 × (1 km run + station) at race weights and distances, in race order.',`Target ${fmt(P.T)}. Runs at ${pk(pc.RP)}.`+(S.goal==='finish'?' Go at 80–90% effort.':''),'Practise pacing, fuelling and transitions.']};
+   const half=w.j%2?ST.slice(4):ST.slice(0,4),f2=dl?.5:1;
+   return {t:dl?'Light half simulation':'Half simulation',tag:'Simulation',run:1,st:half.map(s=>s.k),l:[`4 × (${rd(1000)} @ ${pk(pc.RP)} + station${dl?' at half volume':' at race spec'}):`,half.map(s=>s.n+' '+vol(s.k,f2)).join(' → ')]}}
+  return {t:'Race rehearsal',tag:'Hybrid',run:1,st:[],l:[`4 × (${rd(500)} @ race pace + a quarter of the next station). Smooth, not hard.`]};
+ }
+ return null;
+}
+function weekPlan(w){
+ const d=Array(7).fill(null);
+ if(w.race){
+  d[0]={t:'Shakeout intervals',tag:'Run',run:1,st:[],l:[`15 min easy + 6 × ${rd(400)} @ race pace ${pk(P.pace.RP)}, 90 s rest`]};
+  if(S.days>=5)d[1]={t:'Easy run',tag:'Run',run:1,st:[],l:['25 min very easy']};
+  d[2]={t:'Station touch',tag:'Stations',st:['ski','push','bbj','wb'],l:[`2 rounds, light and crisp: ${em(250)} ski · ${sd(12.5)} sled push · ${sd(10)} burpee broad jumps · 20 wall balls`]};
+  d[4]={t:'Pre-race jog',tag:'Run',run:1,st:[],l:['15 min jog + 4 strides. Pack kit, plan food and arrival time.']};
+  d[5]={t:'Race day',tag:'Race',run:1,st:[],l:[`Start the first 1 km slower than goal pace. Target ${fmt(P.T)}.`]};
+  return d}
+ const tpl=TPL[S.goal][S.days];
+ POS[S.days].forEach((day,k)=>{d[day]=sess(tpl[k],w)});
+ return d;
+}
+
+// ---------- overall ----------
+function draw(){
+ const s=$('svg'),Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!P)return;
+ const m={l:40,r:46,t:18,b:62},n=P.weeks.length,iw=Wd-m.l-m.r,ih=H-m.t-m.b;
+ const vals=P.weeks.map(w=>vk(w.km)),max=Math.ceil(Math.max(...vals)/10)*10||10,bw=iw/n,gap=bw>10?3:1,y=v=>m.t+ih-v/max*ih;
+ let o='';
+ [0,max/2,max].forEach(v=>{o+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`});
+ o+=`<text x="${m.l}" y="${m.t-4}">${vu()}/wk</text>`;
+ P.weeks.forEach(w=>{const x=m.l+w.i*bw,sel=w.i===S.sel,v=vals[w.i];
+  o+=`<rect class="bar" x="${x+gap/2}" y="${y(v)}" width="${Math.max(1,bw-gap)}" height="${y(0)-y(v)}" rx="${bw>8?2:0}" fill="${PH[w.key].c}" opacity="${sel?1:.78}" ${sel?'stroke="var(--ink)" stroke-width="2"':''}/>`;
+  if(w.sim)o+=`<path d="M${x+bw/2-5} ${y(v)-12}h10l-5 7z" fill="var(--acc)"/>`;
+  o+=`<rect data-w="${w.i}" x="${x}" y="${m.t}" width="${bw}" height="${ih+8}" fill="transparent"/>`});
+ const sw=P.weeks[S.sel];if(sw)o+=`<text x="${Math.min(Math.max(m.l+sw.i*bw+bw/2,m.l+20),Wd-m.r-20)}" y="${y(vals[sw.i])-(sw.sim?16:6)}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${vals[sw.i]}</text>`;
+ const step=[1,2,4,5,10].find(s=>s*bw>=26)||13,wy=y(0)+17;
+ o+=`<text x="${m.l-6}" y="${wy}" text-anchor="end">Wk</text>`;
+ for(let i=0;i<n;i++){const wk=i+1;if(wk!==1&&wk%step)continue;if(wk!==n&&n-wk<step*.6&&wk!==1)continue;
+  o+=`<text x="${m.l+i*bw+bw/2}" y="${wy}" text-anchor="middle" style="${i===S.sel?'fill:var(--ink);font-weight:600':''}">${wk}</text>`}
+ if(n%step&&n>1)o+=`<text x="${m.l+(n-1)*bw+bw/2}" y="${wy}" text-anchor="middle">${n}</text>`;
+ let x0=m.l;P.phases.forEach(([k,len])=>{const wd=len*bw;
+  o+=`<rect x="${x0}" y="${H-m.b+28}" width="${wd-2}" height="6" fill="${PH[k].c}"/>`;
+  const lab=Wd<520&&k==='spec'?'Specific':PH[k].n;
+  if(wd>lab.length*7.5)o+=`<text x="${x0}" y="${H-m.b+50}">${lab}</text>`;x0+=wd});
+ const fx=Wd-m.r+12;o+=`<line x1="${fx}" x2="${fx}" y1="${m.t+10}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2"/><path d="M${fx} ${m.t+10}h20l-6 7 6 7h-20z" fill="var(--acc)"/><text x="${fx-4}" y="${wy}" style="fill:var(--ink);font-weight:600">Race</text>`;
+ s.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe($('svg'));
+const SH={ski:'SkiErg',push:'Sled push',pull:'Sled pull',bbj:'BBJ',row:'Row',farm:'Farmers',lunge:'Lunges',wb:'Wall balls'};
+const segsHTML=hi=>{const segs=[];ST.forEach((s,i)=>{segs.push(['r',P.runKm,'Run '+(i+1),'Run '+(i+1)]);segs.push(['s',statT(s.k),SH[s.k],s.n,s.k])});segs.push(['z',P.rox,'Roxzone','Roxzone, all transitions']);
+ return segs.map(([c,t,n,full,k])=>`<div class="${k&&k===hi?'hi':c}" style="flex:${(t/60).toFixed(2)} 1 0" title="${full}: ${fmt(t)}" aria-label="${full}, ${fmt(t)}"><b>${n}</b><span>${fmt(t)}</span></div>`).join('')};
+function renderOverall(){
+ const mo=S.weeks>=50?'1 year':S.weeks>=8?`${Math.round(S.weeks/4.345)} months`:'';
+ $('weeksOut').textContent=`${S.weeks} weeks${mo?' (about '+mo+')':''}`;
+ document.querySelectorAll('#presets .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===S.weeks));
+ $('chartTitle').textContent=`${S.weeks}-week plan to race day`;
+ $('legend').innerHTML=P.phases.map(([k])=>`<span><i style="background:${PH[k].c}"></i>${PH[k].n}</span>`).join('')+'<span><i style="background:var(--acc);clip-path:polygon(0 0,100% 0,50% 100%)"></i>Simulation</span>';
+ const sims=P.weeks.filter(w=>w.sim).length;
+ $('figs').innerHTML=[[vk(Math.max(...P.weeks.map(w=>w.km)))+' '+vu(),'peak running week'],[S.days+' sessions','per week'],[pk(P.pace.RP),'race run pace'],[sims||'none','full simulations']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ draw();
+ $('strip').innerHTML=segsHTML();
+ $('splitSum').textContent=`Total ${fmt(P.T)}`;
+ $('split').innerHTML=`<div><span>Each 1 km run (× 8)</span><b>${fmt(P.runKm)}${imp()?' <span class="hint">('+pk(P.runKm)+')</span>':''}</b></div>`+ST.map(s=>`<div><span><a href="#${s.h}" style="color:inherit">${s.n}</a> <span class="hint">${raceDist(s)}${raceLoad(s.k)?' · '+raceLoad(s.k):''}</span></span><b>${fmt(statT(s.k))}</b></div>`).join('')+`<div><span>Roxzone, all transitions</span><b>${fmt(P.rox)}</b></div>`;
+ const notes=[];
+ if(!parseT(S.target))notes.push(['warn','Add a target time to set your race splits and race pace.']);
+ if(P.runKm<P.p5+15)notes.push(['warn',`Your target run split (${pk(P.runKm)}) is close to your 5K pace (${pk(P.p5)}). Runs after stations are usually 30–60 s/km slower than 5K pace, so this goal needs a faster 5K or a slower target.`]);
+ if(P.cur&&parseT(S.target)&&P.T<P.cur){const pct=(P.cur-P.T)/P.cur*100,rate={new:.6,some:.35,comp:.2}[S.level],cap={new:25,some:15,comp:8}[S.level],ok=Math.min(cap,rate*S.weeks);
+  notes.push([pct<=ok?'ok':'warn',`Goal: ${fmt(P.cur-P.T)} faster (${pct.toFixed(1)}%). A rough guide for your level over ${S.weeks} weeks is up to about ${ok.toFixed(0)}%. `+(pct<=ok*.7?'This looks realistic.':pct<=ok?'This is ambitious but possible.':'This is very ambitious. Consider a longer timeline or a nearer target.')])}
+ $('feas').innerHTML=notes.map(([c,t])=>`<div class="note ${c}">${t}</div>`).join('');
+ const w=P.weeks[S.sel];
+ $('wkTitle').textContent=`Week ${w.i+1} of ${P.N}`;
+ $('wkSub').textContent=`${wkLabel(w)} · about ${vk(w.km)} ${vu()} running · ${P.N-1-w.i?P.N-1-w.i+' weeks to race week':'race this week'}`;
+ $('week').innerHTML=dayList(w.days);
+ $('prev').disabled=w.i===0;$('next').disabled=w.i===P.N-1;
+ const fx={base:['Build aerobic fitness and strength','Learn station technique at lighter loads','Threshold running, long easy runs'],
+  build:['Heavier strength and over-weight sled work','Interval running for speed','Compromised running (run after stations)'],
+  spec:['Race weights, race distances, race pace','Half and full simulations','Pacing, transitions and fuelling'],
+  taper:['Cut volume about 40–60%, keep some intensity','Short, sharp race-pace work','Sleep, eat well, arrive fresh']};
+ let s=1;$('phases').innerHTML=P.phases.map(([k,l])=>{const a=s;s+=l;return `<div class="ph"><h3><i style="background:${PH[k].c}"></i>${PH[k].n}</h3><div class="wk">Weeks ${a}${l>1?'–'+(s-1):''} · ${l} week${l>1?'s':''}</div><ul class="l">${fx[k].map(x=>`<li>${x}</li>`).join('')}</ul></div>`}).join('');
+ const g={time:'Faster overall time: more race-pace repeats and compromised running so you hold pace after stations.',finish:'Finish my first race: a longer base phase, steadier efforts, and the full simulation at 80–90% effort.',run:'Faster running: an extra run session (easy or tempo) and about 15% more weekly volume.',sta:'Stronger stations: an extra strength-and-stations day, sleds and carries loaded about 10% heavier.'}[S.goal];
+ const items=[g,`${S.days} days a week: ${TPL[S.goal][S.days].split('').map(c=>({S:'strength',B:'strength B',Q:'quality run',C:'engine stations',H:'hybrid',E:'easy run',L:'long run',T:'tempo run'}[c])).join(', ')}.`,
+  `${S.weeks} weeks: ${P.phases.map(([k,l])=>PH[k].n.toLowerCase()+' '+l).join(', ')} weeks.`+(S.weeks<=10?' Short plans skip most base work, so keep loads honest.':'')+(S.weeks>=30?' Long plans add an early simulation at the end of the build phase.':''),
+  S.weak.length?`Priority stations (${S.weak.map(k=>SN[k].n).join(', ')}) are scheduled first and appear in more sessions.`:'No priority stations chosen. Stations rotate evenly.',
+  `${S.div==='pro'?'Pro':'Open'} ${S.sex==='w'?'women':'men'}: sled push ${W(P.Wt.push)}, sled pull ${W(P.Wt.pull)}, carries 2 × ${W(P.Wt.farm)}, lunges ${W(P.Wt.lunge)}, wall balls ${W(P.Wt.wb)} to ${ht(P.Wt.h)}.`];
+ $('goalfx').innerHTML='<ul class="l">'+items.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+}
+function wkLabel(w){return `${PH[w.key].n}${w.deload?' · lighter recovery week':''}${w.sim?' · simulation week':''}${w.race?' · race week':''}`}
+const dayList=(days,only)=>days.map((s,d)=>{if(only&&(!s||!only(s)))return '';return s?`<div class="day"><b>${DAYN[d]}</b><div><h3>${s.t}${s.tag?` <span class="tag">${s.tag}</span>`:''}</h3><ul class="l">${s.l.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`:`<div class="day rest"><b>${DAYN[d]}</b><div>Rest or easy mobility, 20–30 min walk</div></div>`}).join('');
+function freq(k,ph){const ws=P.weeks.filter(w=>w.key===ph&&!w.deload&&!w.race);if(!ws.length)return 'light touch';
+ const n=ws.reduce((a,w)=>a+w.days.filter(d=>d&&d.st.includes(k)).length,0)/ws.length;
+ return n>=1.75?Math.round(n)+'× a week':n>=1.25?'1–2× a week':n>=.75?'1× a week':n>=.4?'every 2 weeks':n>=.2?'every 3–4 weeks':'occasionally'}
+
+// ---------- official rules (paraphrased, HYROX Singles Rulebook 26/27) ----------
+const DIVS=[['Women','open-w'],['Women Pro / Men','open-m'],['Men Pro','pro-m']];
+const RULES={
+ ski:{std:['A judge resets the monitor before you start. Distance is 1,000 m.','Both feet stay on the SkiErg base the whole time. Jumping is allowed, but you must land back on the base.','Your heels may hang over the edge of the base but must not touch the floor.','The damper is preset to 6. You may change it as often as you like.','When you finish, keep both feet on the base and raise an arm. Leave only when the judge confirms.'],
+  pen:['Foot touching the floor: a warning the first time, then 15 seconds each time.','Leaving before 1,000 m: disqualification (incomplete station).'],w:null},
+ push:{std:['Use the lane a judge assigns you.','You and the sled start fully behind the white line.','Stay in your lane and do not interfere with the lane next to you.','The whole sled must pass the 12.5 m line before you change direction.','Four lengths of 12.5 m make 50 m. You finish when the whole sled crosses the line on the fourth length.'],
+  pen:['Breaking a rule: a warning the first time, then 15 seconds each time.','Missing a length: disqualification (incomplete station).'],w:'push',wl:'incl. sled'},
+ pull:{std:['Use the lane a judge assigns you. You and the sled start inside your Racer\'s Box.','Stay inside the box while pulling. Do not step on its front or back line while holding the rope.','Stay standing. Pulling while seated or kneeling is not allowed.','The whole sled must cross the 12.5 m line before you change direction. Then go to the other end and pull it back.','Keep the rope in your lane. It may trail out the back but must not get in another lane.','Event chalk is allowed here (only the chalk provided).'],
+  pen:['Breaking a rule: a warning the first time, then 15 seconds each time.','Missing a length: disqualification (incomplete station).'],w:'pull',wl:'incl. sled'},
+ bbj:{std:['Distance is 80 m. Each section starts with your hands behind the start line and your chest on the ground.','"Chest on the ground" means the nipple line clearly touches the floor, on every rep.','Jump or step up, then broad jump forward. Both feet take off and land together, with no more than 5 cm of stagger. No extra steps or shuffles.','You may use a knee to get up from the bottom.','When you step or jump up, your feet cannot go past your fingertips.','On each new burpee, your hands land no more than 30 cm in front of your front toes (measured from the base of the palm), and cannot slide forward after.','Jump length is up to you. Lane lines are only a guide, and you may overtake.','At the end of each section both feet must fully cross the line. If a foot lands on the finish line, do one more rep.'],
+  pen:['Breaking a standard: a warning the first time, then 15 seconds each time.'],w:null},
+ row:{std:['A judge resets the monitor before you start. Distance is 1,000 m.','Stay seated until you finish. You may stop and rest with the handle in its holder, but you cannot stand up or leave the seat.','The damper is preset to 6, and you may change it as often as you like.','The footplates are preset to position 4. You may adjust them before you start.','Leave only after the judge confirms 1,000 m.'],
+  pen:['Breaking a rule: a warning the first time, then 15 seconds each time.','Leaving before 1,000 m: disqualification (incomplete station).'],w:null},
+ farm:{std:['Distance is 200 m, which may be several laps. Learn the course map before race day.','Choose the right kettlebells for your division (colour-coded white, grey or black).','Take the bells from the marked box at the start and return them to it at the finish.','Carry both bells whenever you move, arms straight at your sides.','You may set them down to rest, as long as they do not move forward when you put them down.','Return them to the correct box with the handles standing upright.','Event chalk is allowed here (only the chalk provided).'],
+  pen:['Bells not returned correctly or not upright: 30 seconds, unless you fix it before leaving the Roxzone.','Wrong weight: redo the whole station with the right weight, or be disqualified.','Missing a lap: disqualification.'],w:'farm',wl:'',wx:'2 × '},
+ lunge:{std:['Distance is 100 m. Choose the right sandbag for your division (white, grey or black).','Start standing tall with both feet behind the line.','On every lunge, your back knee must clearly touch the ground.','Finish each rep standing tall, with hips and knees fully extended.','Alternate legs. You may pause between reps with feet side by side, but no extra steps or shuffles.','The bag stays fully on both shoulders. Never rest it on the ground, a barrier or your feet.','Your front foot must fully cross each end line. Restart each section with both feet behind the line.','Return the bag to its marked area when you finish.'],
+  pen:['Knee not touching or not standing tall: a warning the first time, then 15 seconds each time.','Bag off your shoulders: 15 seconds each time.','Bag not returned: 30 seconds, unless fixed before leaving the Roxzone.','Wrong weight: redo the station or be disqualified.'],w:'lunge',wl:''},
+ wb:{std:['100 reps. Choose the right ball for your division. Target height is 2.70 m for women and 3.00 m for men.','Start each rep standing tall, holding the ball in both hands. You cannot scoop it off the floor and throw it in one move.','At the bottom of each squat, your hips must go below your knees.','Throw with both hands. The ball must hit your target.','Catch it and go again, or let it drop and restart standing tall. Do not catch it off a bounce and keep going.','The judge confirms your 100 valid reps. Digital rep screens are only a guide.','You may take your shoes off at the target, but you must take them with you when you finish.'],
+  pen:['No warnings: every fault is simply a no-rep that does not count.','Using powdered chalk here: 2 minutes.','Leaving before 100 valid reps: disqualification.'],w:'wb',wl:'ball'}};
+const GEN=['Use only the lane or equipment a judge assigns you (2 minutes per offence).','Chalk is allowed only at the sled pull and farmers carry, and only the event\'s chalk (2 minutes otherwise).','Stations 1–7 give one warning per station, then 15-second penalties. Wall balls give no warnings.','Not finishing a station in full means disqualification.','Allowed gear: knee sleeves, gloves (not grips), a lifting belt and wristbands.'];
+function renderRules(k){
+ const R=RULES[k];
+ $('rlList').innerHTML=R.std.map(x=>`<li>${x}</li>`).join('');
+ const wt=R.w?`<div class="ph"><h3>Weights by division</h3><div class="split" style="grid-template-columns:1fr">${DIVS.map(([n,d])=>`<div><span>${n}</span><b>${R.wx||''}${W(WT[d][R.w])}${R.wl?' <span class="hint">'+R.wl+'</span>':''}</b></div>`).join('')}</div></div>`:'';
+ $('rlSide').innerHTML=`<div class="ph"><h3>Penalties</h3><ul class="l">${R.pen.map(x=>`<li>${x}</li>`).join('')}</ul></div>${wt}<div class="ph"><h3>Rules for every station</h3><ul class="l">${GEN.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+}
+
+// ---------- station tab ----------
+function renderStation(k){
+ const s=SN[k],L=lib(k),w=P.weeks[S.sel],idx=ST.indexOf(s)+1,isW=S.weak.includes(k);
+ $('stTitle').textContent=s.n;
+ $('stCtx').textContent=`Station ${idx} of 8 · ${S.div==='pro'?'Pro':'Open'} ${S.sex==='w'?'women':'men'} · ${S.weeks}-week plan`;
+ $('stFigs').innerHTML=[[raceDist(s),'race distance'],...(raceLoad(k)?[[raceLoad(k),'race weight']]:[]),[fmt(statT(k)),'your target time'],...(k==='ski'||k==='row'?[[per500(k).replace(' /500 m',''),'goal pace /500 m']]:[]),[freq(k,w.key),`in your ${PH[w.key].n.toLowerCase()} phase`]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('stStrip').innerHTML=segsHTML(k);
+ $('stStripNote').textContent=`${L.about} About ${Math.round(s.w*43)}% of your race time.`;
+ const atHome=S.env==='home',Hm=home(k);
+ $('stIntro').textContent=atHome?`Home versions need only dumbbells or kettlebells, a bench and some floor space. Your weekly plan lists the gym session; on days you train at home, do the home swap instead. The others are extra sessions${isW?'. This is a priority station, so it shows up in more sessions.':'.'}`
+  :`The first workout in each phase is the one built into your weekly plan. The others are swaps or extra sessions${isW?'. This is a priority station, so it shows up in more sessions.':' if you want more work here.'}`;
+ let a=1;
+ $('stWork').innerHTML=(atHome?`<div class="note ok" style="margin:0 0 12px">${Hm.note}</div>`:'')+P.phases.map(([ph,len])=>{const st=a;a+=len;
+  const [m,ld]=atHome&&Hm.swap?Hm.swap[ph]:rx(k,ph,false),alts=(atHome?Hm.alt:L.alt)[ph]||[];
+  return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">weeks ${st}${len>1?'–'+(a-1):''} · ${freq(k,ph)}</span></h3><ol>
+  <li><b>${atHome?'Home swap for your plan':'In your plan'}:</b> ${m} <span class="ld">· ${ld}</span></li>${alts.map(([n,t])=>`<li><b>${n}:</b> ${t}</li>`).join('')}</ol></div>`}).join('');
+ const wk=w.days.map((d,i)=>d&&d.st.includes(k)?`<li><b>${DAYN[i]}</b> · ${d.t}</li>`:'').join('');
+ $('stSide').innerHTML=`<div class="ph"><h3>Technique</h3><ul class="l">${L.cue.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="ph"><h3>Common mistakes</h3><ul class="l">${L.miss.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="ph"><h3>On race day</h3><p style="margin:0">${L.race}</p></div>
+ <div class="ph"><h3>${atHome?'Strength work at home':'Strength work that helps'}</h3><ul class="l">${(atHome?Hm.acc:L.acc).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="ph"><h3>In week ${w.i+1}</h3>${wk?`<ul class="l">${wk}</ul>`:'<p style="margin:0">Not scheduled this week.</p>'}<p class="hint" style="margin-top:6px">Pick a different week on the Overall tab.</p></div>`;
+ renderRules(k);
+}
+
+// ---------- running tab ----------
+function renderRunning(){
+ const p=P.pace,w=P.weeks[S.sel];
+ $('rnCtx').textContent=`From your ${fmt(parseT(S.k5)||1290)} 5K and ${fmt(P.T)} target`;
+ $('rnFigs').innerHTML=[[pk(p.RP),'race pace'],[pk(p.E1),'easy pace, or slower'],[pk(p.T),'threshold pace'],[vk(Math.max(...P.weeks.map(x=>x.km)))+' '+vu(),'peak week']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('paceT').innerHTML='<thead><tr><th>Zone</th><th>Pace</th><th>Used for</th></tr></thead><tbody>'+[
+  ['Easy',`${pk(p.E1)}–${pk(p.E2)}`,'Most of your running'],['Threshold',pk(p.T),'Base intervals, tempo'],
+  ['Interval',pk(p.I),'Build repeats'],['Race pace',pk(p.RP),'Race-pace work, sims']]
+  .map(r=>`<tr><td>${r[0]}</td><td class="t">${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</tbody>';
+ $('rnVol').innerHTML='<div class="split" style="grid-template-columns:1fr">'+P.phases.map(([k])=>{const ws=P.weeks.filter(x=>x.key===k&&!x.deload);const a=vk(Math.min(...ws.map(x=>x.km))),b=vk(Math.max(...ws.map(x=>x.km)));return `<div><span><span class="sw" style="background:${PH[k].c}"></span>${PH[k].n}</span><b>${a===b?a:a+'–'+b} ${vu()}/wk</b></div>`}).join('')+'</div><p class="hint" style="margin-top:8px">Every fourth week is about 30% lighter. Aim for roughly 80% of running at easy pace.</p>';
+ const tpl=TPL[S.goal][S.days];
+ $('rnWork').innerHTML=P.phases.map(([ph,len])=>{
+  const ws=P.weeks.filter(x=>x.key===ph&&!x.deload&&!x.race),rep=ws[Math.floor(ws.length/2)]||P.weeks.find(x=>x.key===ph);
+  const ses=rep.days.filter(d=>d&&d.run);
+  return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">sample week ${rep.i+1}</span></h3><ol>${ses.map(d=>`<li><b>${d.t}:</b> ${d.l.map(x=>/[.:]$/.test(x)?x:x+'.').join(' ')}</li>`).join('')}</ol></div>`}).join('')+
+  `<div class="wo"><h3>Extra compromised-running ideas</h3><ol>
+  <li><b>Sled legs:</b> ${sd(50)} sled push → ${rd(1000)} at ${pk(p.RP)}, × 3. Learn to find pace on heavy legs.</li>
+  <li><b>Roxzone practice:</b> ${rd(1000)} run → 30 s walk-jog → ${em(250)} ski or row, × 5. Keep transitions moving.</li>
+  <li><b>Negative split:</b> 8 × ${rd(1000)}, start 10 s slower than race pace and finish 5 s faster.</li></ol></div>`;
+ $('rnRace').innerHTML=[`Run 1: start 5–10 s per km slower than ${pk(p.RP)}. Excitement makes everyone go out too fast.`,
+  'Runs 3 and 4 follow the sleds. Jog the first 200 m, then build to pace.',
+  'Run 6 follows the row. Shorten your stride until your legs come back.',
+  `Total Roxzone target about ${fmt(P.rox)}. Jog in and out of stations rather than walking.`,
+  'Run 8 leads to wall balls. Stay steady; the last station is long.'].map(x=>`<li>${x}</li>`).join('');
+ const rw=dayList(w.days,d=>d.run);
+ $('rnWeek').innerHTML=`<p class="hint">Week ${w.i+1} · ${wkLabel(w)} · about ${vk(w.km)} ${vu()}</p>${rw||'<p>No runs this week.</p>'}`;
+}
+
+// ---------- routing + render ----------
+const viewKey=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'overall'};
+function render(){
+ model();S.sel=Math.min(S.sel,P.N-1);
+ try{localStorage.setItem('hyroxPlan',JSON.stringify(S))}catch(e){}
+ document.querySelectorAll('[data-ud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ud===S.ud));
+ document.querySelectorAll('[data-uw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.uw===S.uw));
+ document.querySelectorAll('[data-env]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.env===S.env));
+ $('unitNote').textContent=imp()?'Race distances are set in metres; feet and miles here are conversions. Ergs always measure in metres.':'Race distances are set in metres. Ergs always measure in metres, whatever units you choose.';
+ const v=viewKey(),st=ST.find(s=>s.h===v);
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('v-overall').hidden=v!=='overall';$('v-station').hidden=!st;$('v-running').hidden=v!=='running';
+ if(v==='overall')renderOverall();else if(st)renderStation(st.k);else renderRunning();
+}
+function planText(){
+ let t=`HYROX TRAINING PLAN · ${S.weeks} weeks · ${S.div} ${S.sex==='w'?'women':'men'} · target ${fmt(P.T)}\nPaces: easy ${pk(P.pace.E1)}-${pk(P.pace.E2)}, threshold ${pk(P.pace.T)}, interval ${pk(P.pace.I)}, race ${pk(P.pace.RP)}\n`;
+ P.weeks.forEach(w=>{t+=`\nWEEK ${w.i+1} · ${wkLabel(w)} · ~${vk(w.km)} ${vu()}\n`;w.days.forEach((s,d)=>{t+=s?`  ${DAYN[d]}: ${s.t}\n${s.l.map(x=>'     - '+x).join('\n')}\n`:`  ${DAYN[d]}: Rest\n`})});return t}
+
+$('f').addEventListener('input',()=>{readForm();render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){S.weeks=+b.dataset.w;$('weeks').value=S.weeks;render()}});
+$('weakSeg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;S.weak=S.weak.includes(k)?S.weak.filter(x=>x!==k):[...S.weak,k];b.setAttribute('aria-pressed',S.weak.includes(k));render()});
+document.querySelector('.units').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ud)S.ud=b.dataset.ud;if(b.dataset.uw)S.uw=b.dataset.uw;render()});
+document.querySelectorAll('[data-env]').forEach(b=>b.addEventListener('click',()=>{S.env=b.dataset.env;render()}));
+const go=i=>{S.sel=Math.max(0,Math.min(P.N-1,i));render()};
+$('svg').addEventListener('click',e=>{const r=e.target.closest('[data-w]');if(r)go(+r.dataset.w)});
+$('svg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(S.sel+1);e.preventDefault()}if(e.key==='ArrowLeft'){go(S.sel-1);e.preventDefault()}});
+$('prev').addEventListener('click',()=>go(S.sel-1));$('next').addEventListener('click',()=>go(S.sel+1));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText());$('copied').textContent='Full plan copied to your clipboard.';$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>{$('copy').textContent='Copy full plan'},2000)});
+window.addEventListener('hashchange',()=>{render();const a=document.querySelector('#tabs a[aria-current]');if(a)a.scrollIntoView({block:'nearest',inline:'nearest'});window.scrollTo(0,0)});
+
+syncForm();render();
+}
+</script>
+</body>
+</html>
