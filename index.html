@@ -125,6 +125,14 @@ td:first-child{font-weight:600}
 .wo ol{margin:4px 0 0;padding-left:20px}
 .wo li{margin:4px 0}
 .wo .ld{color:var(--mute);font-size:14px}
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:help;text-align:inherit;text-decoration:underline dotted var(--acc) 2px;text-underline-offset:3px}
+.term:hover,.term[aria-expanded="true"]{color:var(--acc)}
+#tip{position:absolute;z-index:50;width:max-content;max-width:min(320px,calc(100vw - 24px));background:var(--field);color:var(--on);padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#tip b{display:block;margin-bottom:2px;color:var(--on)}
+.gloss{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.gls{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:8px 16px;margin:0}
+.gls dt{font-weight:700}.gls dd{margin:0}
+@media(max-width:560px){.gls{grid-template-columns:1fr;gap:2px}.gls dd{margin-bottom:8px}}
 .side{display:grid;gap:14px}
 .side .ph h3{font-size:19px}
 .view[hidden]{display:none}
@@ -684,7 +692,100 @@ function renderOverall(){
  $('goalfx').innerHTML='<ul class="l">'+items.map(x=>`<li>${x}</li>`).join('')+'</ul>';
 }
 function wkLabel(w){return `${PH[w.key].n}${w.deload?' · lighter recovery week':''}${w.sim?' · simulation week':''}${w.race?' · race week':''}`}
-const dayList=(days,only)=>days.map((s,d)=>{if(only&&(!s||!only(s)))return '';return s?`<div class="day"><b>${DAYN[d]}</b><div><h3>${s.t}${s.tag?` <span class="tag">${s.tag}</span>`:''}</h3><ul class="l">${s.l.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`:`<div class="day rest"><b>${DAYN[d]}</b><div>Rest or easy mobility, 20–30 min walk</div></div>`}).join('');
+// ---------- workout glossary: [pattern, name, description]; specific terms before general ones ----------
+const GL=[
+ ['hand over hand|hand-over-hand','Hand over hand','Grab the rope with one hand and pull, then reach past it with the other hand and pull again. Keep alternating so the rope (and sled) keeps moving toward you.'],
+ ['walk back between','Walk back between','After each length, walk back to the start. The walk is your rest before the next one.'],
+ ['race turns','Race turns','Change direction at each end the way you will in the race: move to the other side of the sled and push it back down the lane.'],
+ ['RPE','RPE (effort out of 10)','Rate of perceived exertion: how hard it feels from 1 to 10. RPE 5–6 means you could still talk in sentences. RPE 8 is hard, only a few words at a time. RPE 10 is all-out.'],
+ ['EMOM','EMOM','Every minute on the minute. Start the work at the top of each minute and rest for whatever time is left. "EMOM 10 min: 10 lunges" means 10 lunges every minute for 10 minutes.'],
+ ['AMRAP','AMRAP','As many rounds as possible in the time given, with good form.'],
+ ['damper','Damper','The lever on the fan of a SkiErg or rower, set from 1 to 10. Higher settings feel heavier on each stroke, like a harder bike gear. Races preset it to 6.'],
+ ['strokes per minute|spm','Stroke rate (spm)','Strokes per minute: how many strokes you take each minute. The rower monitor shows it.'],
+ ['goal split','Goal split','The time it takes to cover 500 m on the erg, shown on the monitor. Your goal split is the pace that hits your target time for the station.'],
+ ['goal pace','Goal pace','The speed that hits your target time for this station, shown at the top of the tab.'],
+ ['race[ -]pace','Race pace','The running pace that hits your target time on race day. Find it on the Running tab.'],
+ ['threshold','Threshold','A comfortably hard pace you could hold for about 45–60 minutes. You can say a few words, but not full sentences.'],
+ ['tempo','Tempo run','A continuous run at threshold pace: comfortably hard and steady from start to finish.'],
+ ['conversational','Conversational','Easy enough that you could talk in full sentences the whole time.'],
+ ['\\d+ strides','Strides','Short, relaxed speed-ups of about 15–20 seconds. Build to fast but not a sprint, then walk back between.'],
+ ['compromised running','Compromised running','Running straight after a station, on tired legs, the way you will in the race.'],
+ ['Roxzone','Roxzone','The transition area between the running track and the stations. Time spent there counts toward your total.'],
+ ['negative split','Negative split','Running the second half faster than the first half.'],
+ ['simulation','Simulation','Practising the race in order: a 1 km run before each station. A half simulation covers four stations.'],
+ ['unbroken','Unbroken','Without stopping or putting the weights down.'],
+ ['full rest','Full rest','Rest until your breathing is back to normal before the next rep.'],
+ ['sled march','Sled march','Push the sled with slow, deliberate steps, focusing on a low, strong body angle.'],
+ ['burpee broad jumps?|BBJ','Burpee broad jump (BBJ)','Drop down until your chest touches the floor, get back up to your feet, then jump forward with both feet together. Repeat.'],
+ ['burpees?','Burpee','Squat, put your hands on the floor, jump or step your feet back, lower your chest to the floor, then come back up to standing.'],
+ ['broad jumps?','Broad jump','A standing long jump: swing your arms and jump forward with both feet, landing softly with feet together.'],
+ ['step up','Step up (burpees)','Walk your feet up to your hands one at a time instead of jumping them in. Easier on your legs.'],
+ ['farmers carry|farmers carries','Farmers carry','Walk while holding a heavy weight in each hand at your sides. Stand tall with your shoulders down.'],
+ ['suitcase carry','Suitcase carry','A carry with a weight in only one hand. Stay upright without leaning to either side.'],
+ ['heavy dumbbell hold|dumbbell hold|heavy holds|farmer hold','Hold','Pick up heavy weights and stand still holding them at your sides for the time given. Builds grip.'],
+ ['dead hang','Dead hang','Hang from a pull-up bar with straight arms for as long as you can. Builds grip.'],
+ ['plate pinch','Plate pinch','Pinch two weight plates together, smooth sides out, between your fingers and thumb and hold them.'],
+ ['wrist curls?','Wrist curl','Rest your forearm on your thigh, palm up, and curl a light weight up using only your wrist.'],
+ ['shrugs?','Shrug','Hold weights at your sides and lift your shoulders straight up toward your ears, then lower.'],
+ ['walking lunges?','Walking lunge','Step forward and lower until your back knee touches the floor, stand up, then step forward with the other leg.'],
+ ['reverse lunges?','Reverse lunge','Step backward into a lunge until your back knee nearly touches the floor, then return to standing.'],
+ ['Bulgarian split squats?','Bulgarian split squat','A one-leg squat with your back foot resting on a bench behind you. Lower straight down, then stand up.'],
+ ['split squats?','Split squat','Stand in a long stride with both feet staying in place. Lower your back knee toward the floor, then stand. Finish one side, then switch.'],
+ ['goblet squats?','Goblet squat','Squat while holding one dumbbell or kettlebell against your chest with both hands. Pause means hold the bottom for 2 seconds.'],
+ ['front squats?','Front squat','A squat with the weight held in front at shoulder height: a barbell resting on your shoulders, or dumbbells at your shoulders.'],
+ ['back squats?','Back squat','A squat with a barbell resting across your upper back.'],
+ ['squat jumps?','Squat jump','Squat down, jump straight up, and land softly into the next squat.'],
+ ['wall sits?','Wall sit','Lean your back on a wall with your knees bent to 90°, like sitting in an invisible chair, and hold.'],
+ ['leg press','Leg press','A machine where you sit and push a weighted platform away with your legs.'],
+ ['wall drives?','Wall drive','Lean into a wall with your arms out, body at about 45°, and drive your knees fast with short steps, like pushing a sled.'],
+ ['towel push|push a towel','Towel push','On a smooth floor, put a weight on a towel and push it across the floor with low hips. Check the floor won\'t scratch.'],
+ ['single-leg calf raises?|calf raises?','Calf raise','Rise up onto your toes, then lower slowly. Single-leg: one foot at a time.'],
+ ['step-ups?','Step-up','Step onto a sturdy bench or box with one foot, stand fully on top, then step down. Use something that won\'t tip.'],
+ ['box jumps?','Box jump','Jump onto a sturdy box with both feet, stand tall, then step back down.'],
+ ['single-leg glute bridges?|glute bridges?','Glute bridge','Lie on your back with feet flat (or shoulders on a bench) and push your hips up until your body is straight from shoulders to knees.'],
+ ['Romanian deadlifts?','Romanian deadlift','Hold the weight in front with soft knees. Push your hips back to lower it along your legs until you feel a stretch behind your thighs, back flat, then stand up.'],
+ ['trap-bar deadlifts?','Trap-bar deadlift','A deadlift with a hexagon-shaped bar you stand inside, so the handles are at your sides.'],
+ ['deadlift-to-row complex','Deadlift-to-row complex','Do one dumbbell deadlift, stay bent forward and do one row, stand up, and repeat without putting the weights down.'],
+ ['deadlifts?','Deadlift','Lift a weight from the floor to standing by pushing through your legs and hips, keeping your back flat.'],
+ ['hip hinge|hinge','Hip hinge','Bend forward by pushing your hips back, with a flat back and soft knees, instead of squatting down.'],
+ ['kettlebell swings?|swings?','Swing','Hinge at the hips and snap them forward to swing a kettlebell or dumbbell up to chest height. The power comes from your hips, not your arms.'],
+ ['bench (?:dumbbell )?pullovers?|dumbbell pullovers?','Pullover','Lie on a bench holding one dumbbell over your chest with both hands. Lower it behind your head with slightly bent arms, then pull it back over your chest.'],
+ ['weighted pull-ups','Weighted pull-up','A pull-up with extra weight on a belt or vest.'],
+ ['pull-ups?','Pull-up','Hang from a bar and pull your chin over it. Use a band for help if you need it.'],
+ ['ring rows','Ring row','Hang under gym rings or a low bar with your body straight and heels on the floor, then pull your chest up to your hands.'],
+ ['chest-supported rows?','Chest-supported row','Lie face down on an inclined bench and row dumbbells up. The bench keeps your back from doing the work.'],
+ ['single-arm (?:dumbbell )?rows?','Single-arm row','Put one hand and knee on a bench and pull a dumbbell up to your hip with the other arm.'],
+ ['bent-over (?:dumbbell )?rows?','Bent-over row','Bend forward with a flat back, weights hanging down, and pull them up to your ribs.'],
+ ['seated (?:cable )?row','Seated row','Sit at a cable machine and pull the handle to your stomach, squeezing your shoulder blades together.'],
+ ['renegade rows?','Renegade row','In a push-up position with your hands on two dumbbells, row one up to your ribs and put it down, then the other.'],
+ ['straight-arm (?:lat )?pulldowns?','Straight-arm pulldown','Facing a high cable or band, keep your arms straight and pull the handle down to your thighs. It copies the SkiErg pull.'],
+ ['backpack rope pulls?|rope pulls?','Rope pull','Tie a rope to a loaded backpack and walk the rope out. Then sit back low and pull the pack to you hand over hand.'],
+ ['hanging knee raises?','Hanging knee raise','Hang from a bar and lift your knees toward your chest without swinging.'],
+ ['bench press','Bench press','Lie on a bench and press a barbell or dumbbells up from your chest.'],
+ ['push-ups?','Push-up','Hands under your shoulders and body straight. Lower your chest to the floor and push back up. Drop to your knees if you need to.'],
+ ['push press','Push press','Hold weights at your shoulders, dip your knees a little, then drive with your legs to press the weights overhead.'],
+ ['thrusters?','Thruster','A front squat that flows straight into pressing the weights overhead as you stand. The closest dumbbell copy of a wall ball.'],
+ ['wall balls?','Wall ball','Squat holding a medicine ball, then stand and throw it to a target on the wall above you. Catch it and go straight into the next squat.'],
+ ['mountain climbers','Mountain climbers','In a push-up position, drive your knees toward your chest one at a time, quickly.'],
+ ['hollow hold','Hollow hold','Lie on your back with your lower back pressed into the floor. Lift your arms, shoulders and legs a few inches off the floor and hold.'],
+ ['side plank','Side plank','Hold a straight body on one forearm and the side of one foot.'],
+ ['plank','Plank','Hold a straight body on your forearms and toes. Do not let your hips sag.']];
+const GLRE=new RegExp('(?<![\\w-])(?:'+GL.map(g=>'('+g[0]+')').join('|')+')(?![\\w-])','gi');
+let GUSED=new Set();
+// wrap glossary terms in tappable buttons; each term is linked once per block (seen)
+const gl=(t,seen)=>String(t).replace(GLRE,(m,...g)=>{const i=g.slice(0,GL.length).findIndex(x=>x!==undefined);if(i<0)return m;GUSED.add(i);
+ if(seen){if(seen.has(i))return m;seen.add(i)}return `<button type="button" class="term" data-g="${i}" aria-expanded="false">${m}</button>`});
+const glossHTML=()=>`<div class="wo gloss"><h3>What the workouts mean</h3><p class="hint" style="margin:2px 0 8px">How to read them: “5 × ${em(500)}” means 5 repeats of ${em(500)}. “3 × 10” means 3 sets of 10 reps. “/leg” or “/arm” means each side. “→” means go straight to the next exercise. “1:30 rest” is 1 minute 30 seconds. Tap any underlined term for a quick explanation.</p><dl class="gls">${[...GUSED].map(i=>`<dt>${GL[i][1]}</dt><dd>${GL[i][2]}</dd>`).join('')}</dl></div>`;
+const tip=document.createElement('div');tip.id='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.append(tip);let tipBtn=null;
+function closeTip(){if(tipBtn)tipBtn.setAttribute('aria-expanded','false');tip.hidden=true;tipBtn=null}
+document.addEventListener('click',e=>{const b=e.target.closest('.term');
+ if(b){const same=b===tipBtn;closeTip();if(same)return;const g=GL[+b.dataset.g];tip.innerHTML=`<b>${g[1]}</b>${g[2]}`;tip.hidden=false;
+  const r=b.getBoundingClientRect(),vw=document.documentElement.clientWidth,tw=tip.offsetWidth;
+  tip.style.left=Math.max(12,Math.min(r.left,vw-tw-12))+scrollX+'px';tip.style.top=r.bottom+scrollY+6+'px';
+  b.setAttribute('aria-expanded','true');b.setAttribute('aria-describedby','tip');tipBtn=b;return}
+ if(!e.target.closest('#tip'))closeTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipBtn){const b=tipBtn;closeTip();b.focus()}});
+const dayList=(days,only)=>days.map((s,d)=>{if(only&&(!s||!only(s)))return '';const seen=new Set();return s?`<div class="day"><b>${DAYN[d]}</b><div><h3>${gl(s.t,seen)}${s.tag?` <span class="tag">${s.tag}</span>`:''}</h3><ul class="l">${s.l.map(x=>`<li>${gl(x,seen)}</li>`).join('')}</ul></div></div>`:`<div class="day rest"><b>${DAYN[d]}</b><div>Rest or easy mobility, 20–30 min walk</div></div>`}).join('');
 function freq(k,ph){const ws=P.weeks.filter(w=>w.key===ph&&!w.deload&&!w.race);if(!ws.length)return 'light touch';
  const n=ws.reduce((a,w)=>a+w.days.filter(d=>d&&d.st.includes(k)).length,0)/ws.length;
  return n>=1.75?Math.round(n)+'× a week':n>=1.25?'1–2× a week':n>=.75?'1× a week':n>=.4?'every 2 weeks':n>=.2?'every 3–4 weeks':'occasionally'}
@@ -727,17 +828,18 @@ function renderStation(k){
  const atHome=S.env==='home',Hm=home(k);
  $('stIntro').textContent=atHome?`Home versions need only dumbbells or kettlebells, a bench and some floor space. Your weekly plan lists the gym session; on days you train at home, do the home swap instead. The others are extra sessions${isW?'. This is a priority station, so it shows up in more sessions.':'.'}`
   :`The first workout in each phase is the one built into your weekly plan. The others are swaps or extra sessions${isW?'. This is a priority station, so it shows up in more sessions.':' if you want more work here.'}`;
- let a=1;
- $('stWork').innerHTML=(atHome?`<div class="note ok" style="margin:0 0 12px">${Hm.note}</div>`:'')+P.phases.map(([ph,len])=>{const st=a;a+=len;
-  const [m,ld]=atHome&&Hm.swap?Hm.swap[ph]:rx(k,ph,false),alts=(atHome?Hm.alt:L.alt)[ph]||[];
+ let a=1;GUSED=new Set();
+ const work=(atHome?`<div class="note ok" style="margin:0 0 12px">${Hm.note}</div>`:'')+P.phases.map(([ph,len])=>{const st=a;a+=len;
+  const [m,ld]=atHome&&Hm.swap?Hm.swap[ph]:rx(k,ph,false),alts=(atHome?Hm.alt:L.alt)[ph]||[],seen=new Set();
   return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">weeks ${st}${len>1?'–'+(a-1):''} · ${freq(k,ph)}</span></h3><ol>
-  <li><b>${atHome?'Home swap for your plan':'In your plan'}:</b> ${m} <span class="ld">· ${ld}</span></li>${alts.map(([n,t])=>`<li><b>${n}:</b> ${t}</li>`).join('')}</ol></div>`}).join('');
- const wk=w.days.map((d,i)=>d&&d.st.includes(k)?`<li><b>${DAYN[i]}</b> · ${d.t}</li>`:'').join('');
+  <li><b>${atHome?'Home swap for your plan':'In your plan'}:</b> ${gl(m,seen)} <span class="ld">· ${gl(ld,seen)}</span></li>${alts.map(([n,t])=>`<li><b>${gl(n,seen)}:</b> ${gl(t,seen)}</li>`).join('')}</ol></div>`}).join('');
+ const wk=w.days.map((d,i)=>d&&d.st.includes(k)?`<li><b>${DAYN[i]}</b> · ${d.t}</li>`:'').join(''),accSeen=new Set();
  $('stSide').innerHTML=`<div class="ph"><h3>Technique</h3><ul class="l">${L.cue.map(x=>`<li>${x}</li>`).join('')}</ul></div>
  <div class="ph"><h3>Common mistakes</h3><ul class="l">${L.miss.map(x=>`<li>${x}</li>`).join('')}</ul></div>
  <div class="ph"><h3>On race day</h3><p style="margin:0">${L.race}</p></div>
- <div class="ph"><h3>${atHome?'Strength work at home':'Strength work that helps'}</h3><ul class="l">${(atHome?Hm.acc:L.acc).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="ph"><h3>${atHome?'Strength work at home':'Strength work that helps'}</h3><ul class="l">${(atHome?Hm.acc:L.acc).map(x=>`<li>${gl(x,accSeen)}</li>`).join('')}</ul></div>
  <div class="ph"><h3>In week ${w.i+1}</h3>${wk?`<ul class="l">${wk}</ul>`:'<p style="margin:0">Not scheduled this week.</p>'}<p class="hint" style="margin-top:6px">Pick a different week on the Overall tab.</p></div>`;
+ $('stWork').innerHTML=work+glossHTML();
  renderRules(k);
 }
 
@@ -755,7 +857,7 @@ function renderRunning(){
  $('rnWork').innerHTML=P.phases.map(([ph,len])=>{
   const ws=P.weeks.filter(x=>x.key===ph&&!x.deload&&!x.race),rep=ws[Math.floor(ws.length/2)]||P.weeks.find(x=>x.key===ph);
   const ses=rep.days.filter(d=>d&&d.run);
-  return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">sample week ${rep.i+1}</span></h3><ol>${ses.map(d=>`<li><b>${d.t}:</b> ${d.l.map(x=>/[.:]$/.test(x)?x:x+'.').join(' ')}</li>`).join('')}</ol></div>`}).join('')+
+  return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">sample week ${rep.i+1}</span></h3><ol>${ses.map(d=>{const seen=new Set();return `<li><b>${gl(d.t,seen)}:</b> ${gl(d.l.map(x=>/[.:]$/.test(x)?x:x+'.').join(' '),seen)}</li>`}).join('')}</ol></div>`}).join('')+
   `<div class="wo"><h3>Extra compromised-running ideas</h3><ol>
   <li><b>Sled legs:</b> ${sd(50)} sled push → ${rd(1000)} at ${pk(p.RP)}, × 3. Learn to find pace on heavy legs.</li>
   <li><b>Roxzone practice:</b> ${rd(1000)} run → 30 s walk-jog → ${em(250)} ski or row, × 5. Keep transitions moving.</li>
@@ -772,7 +874,7 @@ function renderRunning(){
 // ---------- routing + render ----------
 const viewKey=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'overall'};
 function render(){
- model();S.sel=Math.min(S.sel,P.N-1);
+ closeTip();model();S.sel=Math.min(S.sel,P.N-1);
  try{localStorage.setItem('hyroxPlan',JSON.stringify(S))}catch(e){}
  document.querySelectorAll('[data-ud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ud===S.ud));
  document.querySelectorAll('[data-uw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.uw===S.uw));
