@@ -181,11 +181,11 @@ footer{font-size:14px;color:var(--mute)}
   <fieldset><legend>Main goal</legend><div class="seg goal" id="goalSeg"></div></fieldset>
   <fieldset><legend>Your times</legend>
     <div class="row2">
-      <label>Recent 5K run<input type="text" id="k5" inputmode="numeric" placeholder="21:30"></label>
-      <label>Last Hyrox time<input type="text" id="cur" inputmode="numeric" placeholder="optional"></label>
-      <label>Target Hyrox time<input type="text" id="target" inputmode="numeric" placeholder="1:15:00"></label>
+      <label>Recent 5K run<input type="text" id="k5" class="tm" autocomplete="off" placeholder="21:30" aria-describedby="tmHelp"></label>
+      <label>Last Hyrox time<input type="text" id="cur" class="tm" autocomplete="off" placeholder="optional" aria-describedby="tmHelp"></label>
+      <label>Target Hyrox time<input type="text" id="target" class="tm" autocomplete="off" placeholder="1:15:00" aria-describedby="tmHelp"></label>
     </div>
-    <p class="hint">Use mm:ss or h:mm:ss. Paces come from your 5K.</p>
+    <p class="hint" id="tmHelp">Use mm:ss or h:mm:ss, like 21:30 or 1:15:00. No colon key? Type just the digits (2130 or 11500) or use dots (1.15.00). Paces come from your 5K.</p>
   </fieldset>
   <fieldset><legend>Weak stations to prioritise</legend><div class="seg" id="weakSeg"></div></fieldset>
   <p class="hint">Opens with example settings. Your choices are remembered on this device.</p>
@@ -261,7 +261,9 @@ footer{font-size:14px;color:var(--mute)}
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap two">
   <div>
-    <h2>Key run sessions by phase</h2>
+    <div class="chead" style="align-items:center;margin-bottom:10px"><h2 style="margin:0">Key run sessions by phase</h2>
+      <div class="tog" role="group" aria-label="Workout location"><button type="button" data-env="gym">At the gym</button><button type="button" data-env="home">At home</button></div></div>
+    <p id="rnEnv" style="margin-top:0"></p>
     <div id="rnWork"></div>
   </div>
   <div class="side">
@@ -314,7 +316,9 @@ let S=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('hyroxPlan')||'null');if(sv)S=Object.assign(S,sv)}catch(e){}
 
 // ---------- time + units ----------
-const parseT=v=>{v=String(v||'').trim();if(!v)return 0;const p=v.split(':').map(Number);if(p.some(isNaN))return 0;
+// accepts 21:30, 1:15:00, 21.30, 1 15 00, or digits only (2130 → 21:30, 11500 → 1:15:00)
+const parseT=v=>{v=String(v||'').trim().replace(/[.,;\s-]+/g,':').replace(/^:+|:+$/g,'');if(!v)return 0;
+ if(/^\d{3,6}$/.test(v)){const d=v.padStart(v.length>4?6:4,'0');v=d.match(/../g).join(':')}const p=v.split(':').map(Number);if(p.some(isNaN))return 0;
  if(p.length===1)return p[0]*60;if(p.length===2)return p[0]*60+p[1];return p[0]*3600+p[1]*60+p[2]};
 const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 const r5=x=>Math.max(5,Math.round(x/5)*5);
@@ -846,6 +850,10 @@ function renderStation(k){
 }
 
 // ---------- running tab ----------
+// home stand-ins for stations inside hybrid sessions (matches the station tabs' home versions)
+const HSUB={ski:'swings and mountain climbers, switching every 30 s',push:'wall drives, 30 s on and 15 s off',pull:'backpack rope pulls',row:'dumbbell deadlift-to-row complex',farm:'dumbbell farmers carry',lunge:'walking lunges holding dumbbells or a loaded backpack',wb:'dumbbell thrusters (or wall balls if you have a ball and a solid wall)'};
+const homeDay=d=>{const sw=(d.st||[]).filter(k=>HSUB[k]);if(!sw.length)return d;
+ return Object.assign({},d,{l:[...d.l,`At home, swap: ${sw.map(k=>`${SH[k]} → ${HSUB[k]}`).join('; ')}`]})};
 function renderRunning(){
  const p=P.pace,w=P.weeks[S.sel];
  $('rnCtx').textContent=`From your ${fmt(parseT(S.k5)||1290)} 5K and ${fmt(P.T)} target`;
@@ -855,21 +863,26 @@ function renderRunning(){
   ['Interval',pk(p.I),'Build repeats'],['Race pace',pk(p.RP),'Race-pace work, sims']]
   .map(r=>`<tr><td>${r[0]}</td><td class="t">${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</tbody>';
  $('rnVol').innerHTML='<div class="split" style="grid-template-columns:1fr">'+P.phases.map(([k])=>{const ws=P.weeks.filter(x=>x.key===k&&!x.deload);const a=vk(Math.min(...ws.map(x=>x.km))),b=vk(Math.max(...ws.map(x=>x.km)));return `<div><span><span class="sw" style="background:${PH[k].c}"></span>${PH[k].n}</span><b>${a===b?a:a+'–'+b} ${vu()}/wk</b></div>`}).join('')+'</div><p class="hint" style="margin-top:8px">Every fourth week is about 30% lighter. Aim for roughly 80% of running at easy pace.</p>';
- const tpl=TPL[S.goal][S.days];
+ const atHome=S.env==='home',hd=d=>atHome?homeDay(d):d;
+ $('rnEnv').textContent=atHome
+  ?'Run outside: roads, a park loop or a school track. Hybrid sessions swap each station for a home version that needs only dumbbells or kettlebells and a bench. Do each swap for about as long as that station would take you in the race.'
+  :'Run outside when you can. On a treadmill, set the incline to 1% to make up for the missing wind resistance. Hybrid sessions use gym equipment: SkiErg, rower, sleds and wall balls.';
  $('rnWork').innerHTML=P.phases.map(([ph,len])=>{
   const ws=P.weeks.filter(x=>x.key===ph&&!x.deload&&!x.race),rep=ws[Math.floor(ws.length/2)]||P.weeks.find(x=>x.key===ph);
-  const ses=rep.days.filter(d=>d&&d.run);
+  const ses=rep.days.filter(d=>d&&d.run).map(hd);
   return `<div class="wo"><h3><span class="sw" style="background:${PH[ph].c}"></span>${PH[ph].n} <span class="hint">sample week ${rep.i+1}</span></h3><ol>${ses.map(d=>{const seen=new Set();return `<li><b>${gl(d.t,seen)}:</b> ${gl(d.l.map(x=>/[.:]$/.test(x)?x:x+'.').join(' '),seen)}</li>`}).join('')}</ol></div>`}).join('')+
-  `<div class="wo"><h3>Extra compromised-running ideas</h3><ol>
-  <li><b>Sled legs:</b> ${sd(50)} sled push → ${rd(1000)} at ${pk(p.RP)}, × 3. Learn to find pace on heavy legs.</li>
-  <li><b>Roxzone practice:</b> ${rd(1000)} run → 30 s walk-jog → ${em(250)} ski or row, × 5. Keep transitions moving.</li>
-  <li><b>Negative split:</b> 8 × ${rd(1000)}, start 10 s slower than race pace and finish 5 s faster.</li></ol></div>`;
+  `<div class="wo"><h3>Extra compromised-running ideas</h3><ol>`+(atHome?
+  `<li><b>Heavy legs:</b> 60 s ${gl('wall drive')} + 20 ${gl('goblet squats')} → ${rd(1000)} at ${pk(p.RP)}, × 3. Learn to find pace on heavy legs.</li>
+  <li><b>Roxzone practice:</b> ${rd(1000)} run → 30 s walk-jog → 1 min ${gl('swings')}, × 5. Keep transitions moving.</li>`:
+  `<li><b>Sled legs:</b> ${sd(50)} sled push → ${rd(1000)} at ${pk(p.RP)}, × 3. Learn to find pace on heavy legs.</li>
+  <li><b>Roxzone practice:</b> ${rd(1000)} run → 30 s walk-jog → ${em(250)} ski or row, × 5. Keep transitions moving.</li>`)+
+  `<li><b>${gl('Negative split')}:</b> 8 × ${rd(1000)}, start 10 s slower than race pace and finish 5 s faster.</li></ol></div>`;
  $('rnRace').innerHTML=[`Run 1: start 5–10 s per km slower than ${pk(p.RP)}. Excitement makes everyone go out too fast.`,
   'Runs 3 and 4 follow the sleds. Jog the first 200 m, then build to pace.',
   'Run 6 follows the row. Shorten your stride until your legs come back.',
   `Total Roxzone target about ${fmt(P.rox)}. Jog in and out of stations rather than walking.`,
   'Run 8 leads to wall balls. Stay steady; the last station is long.'].map(x=>`<li>${x}</li>`).join('');
- const rw=dayList(w.days,d=>d.run);
+ const rw=dayList(w.days.map(d=>d&&hd(d)),d=>d.run);
  $('rnWeek').innerHTML=`<p class="hint">Week ${w.i+1} · ${wkLabel(w)} · about ${vk(w.km)} ${vu()}</p>${rw||'<p>No runs this week.</p>'}`;
 }
 
@@ -893,6 +906,8 @@ function planText(){
 
 $('f').addEventListener('input',()=>{readForm();render()});
 $('f').addEventListener('submit',e=>e.preventDefault());
+// tidy a time into h:mm:ss or m:ss when the user leaves the field
+document.querySelectorAll('input.tm').forEach(i=>i.addEventListener('change',()=>{const s=parseT(i.value);if(s>0&&i.value.trim()!==fmt(s)){i.value=fmt(s);readForm();render()}}));
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){S.weeks=+b.dataset.w;$('weeks').value=S.weeks;render()}});
 $('weakSeg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;S.weak=S.weak.includes(k)?S.weak.filter(x=>x!==k):[...S.weak,k];b.setAttribute('aria-pressed',S.weak.includes(k));render()});
 document.querySelector('.units').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ud)S.ud=b.dataset.ud;if(b.dataset.uw)S.uw=b.dataset.uw;render()});
